@@ -13,10 +13,10 @@ import os
 
 
 def setup() -> None:
-    logging.basicConfig(
-        level=os.getenv("LOG_LEVEL", "INFO").upper(),
-        format="%(asctime)s %(levelname)s %(name)s: %(message)s",
-    )
+    level = os.getenv("LOG_LEVEL", "INFO").upper()
+    logging.basicConfig(level=level, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    # basicConfig no hace nada si algo ya configuró el logging: el nivel, igual.
+    logging.getLogger().setLevel(level)
     dsn = os.getenv("SENTRY_DSN")
     if not dsn:
         return

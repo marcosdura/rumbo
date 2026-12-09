@@ -31,6 +31,6 @@ def test_los_logs_info_se_ven(monkeypatch):
     root.handlers = []
     try:
         observability.setup()
-        assert logging.getLogger("uploads").isEnabledFor(logging.INFO)
+        assert logging.getLogger("rumbo.prueba.observability").isEnabledFor(logging.INFO)
     finally:
         root.handlers, root.level = old_handlers, old_level
