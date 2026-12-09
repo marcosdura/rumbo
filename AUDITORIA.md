@@ -347,3 +347,61 @@ Cada una sale de algo visto en el recorrido.
 - [x] **Contacto de las escuelas y servicios** — Surf School no tiene email, WhatsApp ni Instagram ("No hay información de contacto disponible"): una escuela a la que no se puede escribir. Pedir al menos un contacto al cargar un lugar privado (las playas y el Arequita, que son públicos, no lo necesitan).
       "Este lugar no tiene datos de contacto" ya solo se ofrece en lugares públicos: en un privado, una escuela o un servicio hay que poner al menos uno. Es en el formulario (no en el backend). Surf School sigue sin contacto: hay que pedírselo al dueño o cargarlo desde el admin.
       → `c03cf6b`
+
+---
+
+# Quinta auditoría — 09/12/2026: antes de salir a producción
+
+Con el blog, su editor, "Importar lugares" y las imágenes para historias ya
+subidos. Lo viejo estaba cubierto por las auditorías anteriores: esta mira lo
+nuevo y lo que falta para producción. Cómo se comprobó: `npm audit`,
+`pip-audit`, un recorrido con `ast` de todos los endpoints que escriben (todos
+piden sesión o admin) y lectura del código.
+
+## 19 — Antes de salir (rojo)
+
+- [ ] **[Alta] Dependencias con avisos** — `next` 16.4.2 (moderado; arreglado en 16.5.1: entre otros, saltear el rechazo de SVG en el optimizador de imágenes), `next-cloudinary` 6.17 (3 altos por `zod`; arreglado en 7.1.1) y `pyasn1` 0.6.4 (4 CVE; arreglado en 0.6.5; la usa `google-auth`, que verifica el login).
+- [ ] **[Alta] Sin monitoreo de errores** — un error en producción solo se sabe si alguien avisa. Y los `log.info` del backend no se ven: no hay `logging.basicConfig` (Python muestra solo WARNING para arriba), así que no se sabe si la limpieza de Cloudinary anda.
+- [ ] **[Alta] Las páginas del servidor esperan al backend sin límite** — `lib/api.ts` no pone tiempo máximo: si Railway se cuelga, la página queda colgada hasta que Vercel la corta.
+- [ ] **[Alta] La imagen para historias es pública y sin caché** — `/blog/<nota>/historia` arma un PNG de 1080×1920 y baja la tapa de Cloudinary en cada pedido: cualquiera puede gastar CPU de Vercel pidiéndola en loop.
+- [ ] **Fuera del código** — `/health` como healthcheck en Railway y `ADMIN_SUB` (ya en la sección 06); confirmar que el plan de Postgres tenga backups automáticos y probar restaurar uno.
+
+## 20 — Importante (amarillo)
+
+- [ ] **[Media] "Aparece en estas guías" lee todas las notas en cada visita** — `GET /blog/posts?spot=` carga el JSON entero (bloques y mapa) de cada nota publicada y filtra en Python, desde el navegador, en cada página de lugar.
+- [ ] **[Baja] "Guardar guía" pide la lista tres veces** — los tres botones de la nota piden `/blog/saved` a la vez al abrirla.
+- [ ] **[Baja] `/docs` y `/openapi.json` públicos en producción, y `localhost:3000` en CORS de producción.**
+- [ ] **[Baja] Un `Content-Length` que no es número da 500** — `int()` sin validar en `limit_body_size`.
+- [ ] **[Baja] El límite de pedidos vive en memoria** — con una instancia alcanza; con más, cada una cuenta por su lado. Dejar listo poder pasarlo a Redis.
+- [ ] **[Decisión] Aviso de cookies** — la política de privacidad dice que se usa Google Analytics, pero no se pide consentimiento. A evaluar con la Ley 18.331.
+- [ ] **[Baja] Componentes grandes y `.jsx` sin tipos** — sigue lo de la sección 11.
+
+## 21 — Repeticiones (verde)
+
+- [ ] **Emoji por categoría en tres lugares** — `lib/categories.ts`, `SpotCard` y `SpotsMap`.
+- [ ] **`escapeHtml` dos veces** — `SpotsMap` y `BlogMap`.
+- [ ] **Normalizar texto (sin tildes, minúsculas) en seis archivos.**
+- [ ] **La capa de OpenStreetMap (URL y atribución) en siete mapas.**
+- [ ] **Los departamentos en dos listas del frontend** — `agregar-lugar/constants` y `SearchBar`.
+- [ ] **El estilo de botón de las dos pestañas de importar.**
+- [ ] **`cloudinary.config` en tres lugares** — `spot_admin`, `spot_owner` y `cloudinary_config.py` (este último no lo importa nadie).
+- [ ] **[Baja] `safeHref` del blog deja pasar `/\otro-sitio.com`** — el navegador lo toma como `//otro-sitio.com`. Lo escribe solo el admin, pero es una línea.
+
+## 22 — El blog frente al nicho
+
+Comparado con Komoot, AllTrails, Outdooractive y Wikiloc (de lo que se conoce
+de esos sitios: al revisarlos, las páginas de ejemplo ya no existían). Por
+impacto:
+
+- [ ] **Ficha técnica arriba** — distancia, desnivel, duración, dificultad, tipo (ida y vuelta, circular) y mejor época.
+- [ ] **Perfil de altura del recorrido** — los GPX ya traen la altura.
+- [ ] **Información práctica** — cómo llegar, estacionamiento, permisos, costos, agua, señal, seguridad.
+- [ ] **Índice** con los títulos de la nota.
+- [ ] **"Actualizado el…" y autor visibles.**
+- [ ] **Preguntas frecuentes** con su marcado (FAQPage).
+- [ ] **"¿Fuiste? Contá cómo estaba"** — condiciones recientes con fecha (idea en ideas.md).
+- [ ] **"Cómo llegar" en cada punto** — a Google Maps, como en la página del lugar.
+- [ ] **Imagen para compartir automática** para las notas sin tapa.
+- [ ] **Buscar, filtrar por zona y duración, y paginar** en el inicio del blog.
+- [ ] **Feed RSS y "seguinos" al final.**
+- [ ] **Editor: guardado automático, link de vista previa y publicación programada.**

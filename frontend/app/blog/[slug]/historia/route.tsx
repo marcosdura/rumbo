@@ -19,6 +19,9 @@ const short = (name: string, max = 24) => (name.length > max ? `${name.slice(0, 
 const TRACK_COLORS = ["#40916c", "#e9a23b", "#5fa8d3", "#d46a7e"]
 
 const REVALIDATE = 600
+// Cuánto la guarda la CDN (y el navegador): una nota editada cambia su
+// imagen a más tardar en este tiempo.
+const CACHE_SECONDS = 3600
 
 // La tapa, recortada a la historia por Cloudinary. Como data URL: si no se
 // puede bajar (o en local, sin Cloudinary), va el fondo verde y listo.
@@ -151,6 +154,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     ),
     { width: W, height: H },
   )
+  // Armarla gasta CPU (y baja la tapa de Cloudinary): la CDN de Vercel la
+  // guarda una hora y, mientras arma una nueva, sigue dando la anterior. Sin
+  // esto, pedirla en loop era gastar CPU de Vercel gratis.
+  image.headers.set("Cache-Control", `public, max-age=${CACHE_SECONDS}, s-maxage=${CACHE_SECONDS}, stale-while-revalidate=86400`)
   if (new URL(req.url).searchParams.has("descargar")) {
     image.headers.set("Content-Disposition", `attachment; filename="rumbo-historia-${slug}.png"`)
   }

@@ -12,6 +12,10 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 from database import get_db
 import uploads
+import observability
+
+# Logs y errores (Sentry si está SENTRY_DSN): antes que nada.
+observability.setup()
 
 # El esquema lo manejan las migraciones de Alembic (backend/alembic/), no
 # create_all: create_all solo crea tablas que no existen, nunca agrega

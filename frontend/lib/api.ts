@@ -52,8 +52,20 @@ function buildUrl(path: string, params?: ApiOptions["params"]): string {
   return url
 }
 
+// En el servidor (páginas que se arman antes de mandarlas), un backend
+// colgado no puede colgar la página: a los SERVER_TIMEOUT_MS se corta y la
+// página muestra su error (app/error.tsx) en vez de esperar hasta que Vercel
+// la mate. En el navegador no: ahí la persona ve que está cargando.
+export const SERVER_TIMEOUT_MS = 10_000
+
+function defaultSignal(signal: AbortSignal | undefined): AbortSignal | undefined {
+  if (signal || typeof window !== "undefined" || typeof AbortSignal.timeout !== "function") return signal
+  return AbortSignal.timeout(SERVER_TIMEOUT_MS)
+}
+
 async function request<T>(path: string, method: Method, opts: ApiOptions = {}): Promise<ApiResult<T>> {
-  const { token, body, params, headers = {}, cache, next, signal } = opts
+  const { token, body, params, headers = {}, cache, next } = opts
+  const signal = defaultSignal(opts.signal)
 
   const res = await fetch(buildUrl(path, params), {
     method,
