@@ -50,7 +50,7 @@ export function parseUpload(body, contentType) {
 export function saveUpload(dir, upload) {
   const name = fileNameFor(upload.publicId)
   const ext = EXT[upload.file.type]
-  if (!name || !ext) return false
+  if (!name || !ext || upload.file.data.length === 0) return false
   fs.mkdirSync(dir, { recursive: true })
   fs.writeFileSync(path.join(dir, `${name}.${ext}`), upload.file.data)
   return true
@@ -61,7 +61,9 @@ export function findPhoto(dir, publicId) {
   if (!name) return null
   for (const ext of Object.keys(TYPE)) {
     const file = path.join(dir, `${name}.${ext}`)
-    if (fs.existsSync(file)) return { body: fs.readFileSync(file), contentType: TYPE[ext] }
+    // Una foto vacía (subida antes de que las subidas fueran al backend
+    // local) se saltea: se dibuja la de ejemplo.
+    if (fs.existsSync(file) && fs.statSync(file).size > 0) return { body: fs.readFileSync(file), contentType: TYPE[ext] }
   }
   return null
 }

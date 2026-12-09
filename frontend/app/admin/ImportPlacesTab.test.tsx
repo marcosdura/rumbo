@@ -1,8 +1,9 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen } from "@testing-library/react"
+import type { PlaceImportResponse } from "@/lib/placeImport"
 
 const calls: { body: { rows: unknown[]; publish: boolean; dry_run: boolean } }[] = []
-let answer = (dryRun: boolean) => ({
+let answer = (dryRun: boolean): PlaceImportResponse => ({
   counts: { nuevo: 1, existe: 1, error: 0 },
   created: dryRun ? 0 : 1,
   rows: [
@@ -48,7 +49,7 @@ describe("Importar lugares", () => {
   })
 
   it("con errores no deja importar", async () => {
-    answer = () => ({
+    answer = (): PlaceImportResponse => ({
       counts: { nuevo: 0, existe: 0, error: 1 }, created: 0,
       rows: [{ row: 0, name: "X", status: "error", errors: ["Falta el departamento"], category: null, department: null }],
     })

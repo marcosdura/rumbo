@@ -69,8 +69,10 @@ async function uploadSigned(file: File, publicId: string, signatureUrl: string, 
   formData.append("allowed_formats", allowedFormats)
   formData.append("overwrite", overwrite)
 
+  // En `npm run local` va al backend local (local/backend_local.py): la
+  // subida no sale a Cloudinary y la foto queda en la compu.
   const uploadRes = await fetch(
-    `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
+    process.env.NEXT_PUBLIC_CLOUDINARY_UPLOAD_URL || `https://api.cloudinary.com/v1_1/${cloudName}/image/upload`,
     {
       method: "POST",
       body: formData,

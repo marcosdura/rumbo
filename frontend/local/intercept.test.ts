@@ -53,6 +53,14 @@ describe("Rumbo en local: las fotos se quedan en la compu", () => {
     expect(fs.readdirSync(dir)).toEqual([])
   })
 
+  it("una foto vacía no se guarda, y una vacía de antes no se sirve (va la de ejemplo)", async () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "rumbo-local-"))
+    const { body, type } = await multipart({ public_id: "1/abc", folder: "rumbo/spots" }, new Blob([], { type: "image/png" }))
+    expect(saveUpload(dir, parseUpload(body, type))).toBe(false)
+    fs.writeFileSync(path.join(dir, "rumbo__blog__vieja.png"), "")
+    expect(findPhoto(dir, "rumbo/blog/vieja")).toBeNull()
+  })
+
   it("las de ejemplo se dibujan con el nombre del lugar", () => {
     expect(publicIdFromUrl("https://res.cloudinary.com/x/image/upload/v1/rumbo/demo/cerro-arequita-2.png")).toBe("rumbo/demo/cerro-arequita-2")
     expect(publicIdFromUrl("https://res.cloudinary.com/x/image/upload/v1/otra/cosa")).toBeNull()

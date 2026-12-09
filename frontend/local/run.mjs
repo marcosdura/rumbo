@@ -48,6 +48,8 @@ const env = {
   NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME: "rumbo-local",
   CLOUDINARY_API_KEY: "local-sin-cloudinary",
   CLOUDINARY_API_SECRET: "local-sin-cloudinary",
+  // Las subidas van al backend local, que guarda el archivo de verdad (local/backend_local.py).
+  NEXT_PUBLIC_CLOUDINARY_UPLOAD_URL: `${API}/__local/cloudinary/upload`,
   NEXT_PUBLIC_GA_MEASUREMENT_ID: "",
   LOCAL_ADMIN: ADMIN,
   LOCAL_USERS: USERS.slice(1).map(u => u.email).join(","),
@@ -92,7 +94,10 @@ async function waitFor(url, what, seconds) {
 }
 
 export async function intercept(context) {
-  // Subir una foto: se guarda en .rumbo-local/fotos/ y se contesta como Cloudinary.
+  // Por si algo sube directo a Cloudinary (las subidas van al backend local,
+  // NEXT_PUBLIC_CLOUDINARY_UPLOAD_URL): se guarda en .rumbo-local/fotos/ y se
+  // contesta como Cloudinary. Chromium no siempre pasa el archivo: puede
+  // quedar vacío (findPhoto lo ignora).
   await context.route("https://api.cloudinary.com/**", route => {
     const req = route.request()
     const upload = parseUpload(req.postDataBuffer() ?? Buffer.alloc(0), req.headers()["content-type"])
