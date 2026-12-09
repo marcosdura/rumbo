@@ -360,10 +360,18 @@ piden sesión o admin) y lectura del código.
 
 ## 19 — Antes de salir (rojo)
 
-- [ ] **[Alta] Dependencias con avisos** — `next` 16.4.2 (moderado; arreglado en 16.5.1: entre otros, saltear el rechazo de SVG en el optimizador de imágenes), `next-cloudinary` 6.17 (3 altos por `zod`; arreglado en 7.1.1) y `pyasn1` 0.6.4 (4 CVE; arreglado en 0.6.5; la usa `google-auth`, que verifica el login).
-- [ ] **[Alta] Sin monitoreo de errores** — un error en producción solo se sabe si alguien avisa. Y los `log.info` del backend no se ven: no hay `logging.basicConfig` (Python muestra solo WARNING para arriba), así que no se sabe si la limpieza de Cloudinary anda.
-- [ ] **[Alta] Las páginas del servidor esperan al backend sin límite** — `lib/api.ts` no pone tiempo máximo: si Railway se cuelga, la página queda colgada hasta que Vercel la corta.
-- [ ] **[Alta] La imagen para historias es pública y sin caché** — `/blog/<nota>/historia` arma un PNG de 1080×1920 y baja la tapa de Cloudinary en cada pedido: cualquiera puede gastar CPU de Vercel pidiéndola en loop.
+- [x] **[Alta] Dependencias con avisos** — `next` 16.4.2 (moderado; arreglado en 16.5.1: entre otros, saltear el rechazo de SVG en el optimizador de imágenes), `next-cloudinary` 6.17 (3 altos por `zod`; arreglado en 7.1.1) y `pyasn1` 0.6.4 (4 CVE; arreglado en 0.6.5; la usa `google-auth`, que verifica el login).
+      next 16.5.1, next-cloudinary 7.1.1, pyasn1 0.6.5 y las de desarrollo con `npm audit fix`: `npm audit` y `pip-audit` sin avisos.
+      → `83a6b31`
+- [x] **[Alta] Sin monitoreo de errores** — un error en producción solo se sabe si alguien avisa. Y los `log.info` del backend no se ven: no hay `logging.basicConfig` (Python muestra solo WARNING para arriba), así que no se sabe si la limpieza de Cloudinary anda.
+      Sentry en el backend (`observability.py`) y en Next (`instrumentation*.ts`), solo si están `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN`, sin datos personales y solo errores. Los logs INFO se ven. Falta crear la cuenta de Sentry y cargar las dos variables (Railway y Vercel).
+      → `83a6b31`, `44b241c`
+- [x] **[Alta] Las páginas del servidor esperan al backend sin límite** — `lib/api.ts` no pone tiempo máximo: si Railway se cuelga, la página queda colgada hasta que Vercel la corta.
+      En el servidor, cada pedido corta a los 10 s (`SERVER_TIMEOUT_MS`) y la página muestra su error; en el navegador no cambia.
+      → `83a6b31`
+- [x] **[Alta] La imagen para historias es pública y sin caché** — `/blog/<nota>/historia` arma un PNG de 1080×1920 y baja la tapa de Cloudinary en cada pedido: cualquiera puede gastar CPU de Vercel pidiéndola en loop.
+      La CDN la guarda una hora (`s-maxage=3600`, y mientras arma una nueva sigue dando la anterior).
+      → `83a6b31`
 - [ ] **Fuera del código** — `/health` como healthcheck en Railway y `ADMIN_SUB` (ya en la sección 06); confirmar que el plan de Postgres tenga backups automáticos y probar restaurar uno.
 
 ## 20 — Importante (amarillo)

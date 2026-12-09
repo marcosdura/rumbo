@@ -66,3 +66,19 @@ describe("Guardar esta guía", () => {
     expect(calls).toEqual([])
   })
 })
+
+describe("La lista de guías guardadas", () => {
+  it("se pide una sola vez aunque la nota tenga varios botones", async () => {
+    let gets = 0
+    const { api } = await import("@/lib/api")
+    const original = api.get
+    ;(api as { get: unknown }).get = async () => { gets++; return { data: [] } }
+    try {
+      render(<><SaveGuideButton post={post} /><SaveGuideButton post={post} icon /><SaveGuideButton post={post} /></>)
+      await act(() => Promise.resolve())
+      expect(gets).toBe(1)
+    } finally {
+      ;(api as { get: unknown }).get = original
+    }
+  })
+})

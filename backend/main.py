@@ -32,7 +32,18 @@ async def lifespan(app: FastAPI):
         task.cancel()
 
 
-app = FastAPI(lifespan=lifespan)
+# En Railway (producción) no se publica la documentación de la API (/docs,
+# /redoc, /openapi.json): no hace falta anunciar todos los endpoints.
+# API_DOCS=on la vuelve a mostrar. En local y en los tests, sí está.
+IN_RAILWAY = bool(os.getenv("RAILWAY_ENVIRONMENT_NAME") or os.getenv("RAILWAY_ENVIRONMENT"))
+SHOW_DOCS = not IN_RAILWAY or os.getenv("API_DOCS") == "on"
+
+app = FastAPI(
+    lifespan=lifespan,
+    docs_url="/docs" if SHOW_DOCS else None,
+    redoc_url="/redoc" if SHOW_DOCS else None,
+    openapi_url="/openapi.json" if SHOW_DOCS else None,
+)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
@@ -47,12 +58,19 @@ MAX_BODY_BYTES = 1 * 1024 * 1024
 @app.middleware("http")
 async def limit_body_size(request: Request, call_next):
     content_length = request.headers.get("content-length")
-    if content_length and int(content_length) > MAX_BODY_BYTES:
-        return JSONResponse(status_code=413, content={"detail": "Request demasiado grande"})
+    if content_length:
+        # Un Content-Length que no es un número daba 500.
+        if not content_length.isdigit():
+            return JSONResponse(status_code=400, content={"detail": "Content-Length inválido"})
+        if int(content_length) > MAX_BODY_BYTES:
+            return JSONResponse(status_code=413, content={"detail": "Request demasiado grande"})
     return await call_next(request)
 
 # rumbo-eight.vercel.app no es este sitio (es otra app): no va acá.
-origins = ["http://localhost:3000", "https://rumboapp.uy", "https://www.rumboapp.uy",]
+origins = ["https://rumboapp.uy", "https://www.rumboapp.uy"]
+# El frontend en la compu (npm run dev), solo fuera de producción.
+if not IN_RAILWAY:
+    origins.append("http://localhost:3000")
 frontend_url = os.getenv("FRONTEND_URL")
 if frontend_url:
     origins.append(frontend_url)

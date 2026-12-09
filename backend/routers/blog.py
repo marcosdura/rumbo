@@ -13,7 +13,7 @@ import blog
 from auth import get_current_admin_user, get_current_user_required
 from database import get_db
 from limiter import limiter
-from models import BlogPost, BlogSave, SpotDB
+from models import BlogPost, BlogPostSpot, BlogSave, SpotDB
 from spot_payloads import SPOT_LIST_OPTIONS, serialize_spot_list
 
 router = APIRouter(prefix="/blog", tags=["blog"])
@@ -33,11 +33,10 @@ def list_posts(category: Optional[str] = None, spot: Optional[int] = None, db: S
         if category not in blog.CATEGORIES:
             raise HTTPException(status_code=422, detail="Categoría inválida")
         query = query.filter(BlogPost.category == category)
-    posts = query.order_by(BlogPost.published_at.desc(), BlogPost.id.desc()).all()
-    # Los lugares van dentro del JSON de la nota: se filtra acá (son pocas
-    # notas y no hace falta una tabla aparte).
     if spot is not None:
-        posts = [p for p in posts if spot in blog.spot_ids(p)]
+        # blog_post_spots: qué lugares nombra cada nota (blog.sync_spots).
+        query = query.join(BlogPostSpot, BlogPostSpot.post_id == BlogPost.id).filter(BlogPostSpot.spot_id == spot)
+    posts = query.order_by(BlogPost.published_at.desc(), BlogPost.id.desc()).all()
     return [blog.summary(p) for p in posts]
 
 
@@ -210,6 +209,8 @@ def admin_create(request: Request, raw: dict = Body(...), db: Session = Depends(
     post = BlogPost()
     db.add(post)
     blog.apply(post, data)
+    db.flush()
+    blog.sync_spots(db, post)
     db.commit()
     return _editable(db, post)
 
@@ -221,6 +222,7 @@ def admin_update(request: Request, post_id: int, raw: dict = Body(...), db: Sess
     data = blog.clean_post(raw)
     _check_slug(db, data["slug"], post.id)
     blog.apply(post, data)
+    blog.sync_spots(db, post)
     db.commit()
     return _editable(db, post)
 
@@ -231,6 +233,7 @@ def admin_delete(request: Request, post_id: int, db: Session = Depends(get_db)):
     post = _get(db, post_id)
     # Quien la había guardado deja de tenerla (en SQLite la FK no borra sola).
     db.query(BlogSave).filter(BlogSave.post_id == post.id).delete()
+    db.query(BlogPostSpot).filter(BlogPostSpot.post_id == post.id).delete()
     db.delete(post)
     db.commit()
 

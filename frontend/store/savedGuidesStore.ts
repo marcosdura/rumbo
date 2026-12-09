@@ -18,6 +18,8 @@ export type SavedGuidesState = {
   isSaved: (slug: string) => boolean
 }
 
+let inFlight: { token: string; promise: Promise<void> } | null = null
+
 const path = (slug: string) => `/blog/posts/${encodeURIComponent(slug)}/save`
 
 export const useSavedGuidesStore = create<SavedGuidesState>((set, get) => ({
@@ -25,14 +27,17 @@ export const useSavedGuidesStore = create<SavedGuidesState>((set, get) => ({
   loadedFor: null,
   loading: false,
 
-  load: async (token) => {
+  load: (token) => {
+    // La nota tiene tres botones de "Guardar guía" (y /favorites también
+    // pide la lista): mientras hay un pedido para esta sesión, se espera ese.
+    if (inFlight?.token === token) return inFlight.promise
     set({ loading: true })
-    try {
-      const { data } = await api.get<BlogSummary[]>("/blog/saved", { token })
-      set({ guides: Array.isArray(data) ? data : [], loadedFor: token, loading: false })
-    } catch {
-      set({ loading: false })
-    }
+    const promise = api.get<BlogSummary[]>("/blog/saved", { token })
+      .then(({ data }) => set({ guides: Array.isArray(data) ? data : [], loadedFor: token, loading: false }))
+      .catch(() => set({ loading: false }))
+      .finally(() => { if (inFlight?.promise === promise) inFlight = null })
+    inFlight = { token, promise }
+    return promise
   },
 
   save: async (post, token) => {

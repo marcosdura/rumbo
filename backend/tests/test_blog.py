@@ -340,3 +340,17 @@ def test_borrar_la_cuenta_borra_sus_guias_guardadas(client, db, make_user):
     client.post("/blog/posts/uno/save", headers=as_user("ana@test.com"))
     assert client.delete("/users/me", headers=as_user("ana@test.com")).status_code == 200
     assert db.query(BlogSave).count() == 0
+
+
+def test_las_guias_de_un_lugar_siguen_los_cambios_de_la_nota(client, db, make_spot):
+    from models import BlogPostSpot
+    arequita, otro = make_spot(name="Cerro Arequita"), make_spot(name="Otro")
+    post = client.post("/admin/blog/posts", json=_post(title="Uno", blocks=[{"type": "spot", "spot_id": arequita.id}]), headers=ADMIN_H).json()
+    assert [p["title"] for p in client.get("/blog/posts", params={"spot": arequita.id}).json()] == ["Uno"]
+    # Editada: ahora nombra otro lugar.
+    client.put(f"/admin/blog/posts/{post['id']}", json=_post(title="Uno", blocks=[{"type": "spot", "spot_id": otro.id}]), headers=ADMIN_H)
+    assert client.get("/blog/posts", params={"spot": arequita.id}).json() == []
+    assert [p["title"] for p in client.get("/blog/posts", params={"spot": otro.id}).json()] == ["Uno"]
+    # Borrada: no queda nada.
+    client.delete(f"/admin/blog/posts/{post['id']}", headers=ADMIN_H)
+    assert db.query(BlogPostSpot).count() == 0

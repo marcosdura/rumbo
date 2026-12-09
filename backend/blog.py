@@ -319,7 +319,18 @@ def save_post(db, raw: dict):
         db.add(post)
     apply(post, data)
     db.flush()
+    sync_spots(db, post)
     return post
+
+
+def sync_spots(db, post) -> None:
+    """Rearma blog_post_spots de la nota (después de guardarla, con su id):
+    "Aparece en estas guías" lee de ahí."""
+    from models import BlogPostSpot
+    db.query(BlogPostSpot).filter(BlogPostSpot.post_id == post.id).delete()
+    for spot_id in spot_ids(post):
+        db.add(BlogPostSpot(post_id=post.id, spot_id=spot_id))
+    db.flush()
 
 
 # ─── Lo que se lee ──────────────────────────────────────────────────────────

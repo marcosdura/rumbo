@@ -826,3 +826,13 @@ class BlogSave(Base):
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     __table_args__ = (UniqueConstraint("user_id", "post_id", name="uq_blog_save_user_post"),)
+
+
+class BlogPostSpot(Base):
+    """Qué lugares de Rumbo nombra cada nota (en el mapa o en una tarjeta).
+    Sale del JSON de la nota y se rearma al guardarla (blog.sync_spots): así
+    "Aparece en estas guías" es una consulta y no leer todas las notas."""
+    __tablename__ = "blog_post_spots"
+
+    post_id = Column(Integer, ForeignKey("blog_posts.id", ondelete="CASCADE"), primary_key=True)
+    spot_id = Column(Integer, primary_key=True, index=True)

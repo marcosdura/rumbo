@@ -1,3 +1,5 @@
+import os
+
 from fastapi import Request
 from slowapi import Limiter
 
@@ -29,4 +31,7 @@ def get_client_ip(request: Request) -> str:
     return request.client.host if request.client else "127.0.0.1"
 
 
-limiter = Limiter(key_func=get_client_ip)
+# Los contadores viven en la memoria del proceso: con una sola instancia
+# alcanza. Con más de una (o para que no se reinicien en cada deploy), un
+# Redis: RATE_LIMIT_STORAGE_URI=redis://...
+limiter = Limiter(key_func=get_client_ip, storage_uri=os.getenv("RATE_LIMIT_STORAGE_URI", "memory://"))
