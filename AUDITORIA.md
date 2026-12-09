@@ -472,15 +472,15 @@ Recorrido con Chromium de todas las pantallas (compu 1440 px y celular
 ## 23 — Pantallas
 
 - [x] **El inicio del blog era una lista con pastillas chicas** — sin portada, sin categorías visibles y, con pocas notas, mucho vacío. Ahora: portada verde con el buscador y cuántas guías y zonas hay, las categorías como tarjetas (emoji, qué hay en cada una y cuántas guías), la destacada, una sección por categoría (las últimas 3 y "Ver las N"), "Por zona" con cuántas tiene cada una y "seguinos" al final. Con un filtro o una búsqueda, la grilla de resultados.
-      → este commit
+      → `324430f`
 - [x] **La home no mostraba el blog** — solo un link en el pie. Ahora "Del blog: guías para tu próxima salida" con las últimas 3, después de la invitación a sumar lugares.
-      → este commit
+      → `324430f`
 - [x] **Las tarjetas del blog llegaban a cinco pastillas en tres renglones** — ahora tres como mucho (categoría, zona, distancia o puntos); la dificultad va con la fecha.
-      → este commit
+      → `324430f`
 - [x] **La página de una ruta no tenía perfil de altura ni cómo llegar al inicio** — el mismo perfil del blog debajo del mapa y "Cómo llegar al inicio" (al primer punto del recorrido, no al centro del lugar).
-      → este commit
+      → `324430f`
 - [x] **"Contacto" vacío en la página de un lugar** — "No hay información de contacto disponible" en los lugares públicos (un cerro, una playa): sin datos, la sección no se muestra.
-      → este commit
+      → `324430f`
 - *Revisado y bien:* búsqueda (lista y mapa), listados por actividad y departamento, perfil, favoritos, reseñas, notificaciones, agregar lugar, dashboard del dueño, admin, legal y 404, en la compu y el celular; sin errores de JavaScript.
 
 ## 24 — Ideas del nicho (sin hacer: para elegir)
