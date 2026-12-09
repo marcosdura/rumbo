@@ -474,7 +474,7 @@ Recorrido con Chromium de todas las pantallas (compu 1440 px y celular
 - [x] **El inicio del blog era una lista con pastillas chicas** — sin portada, sin categorías visibles y, con pocas notas, mucho vacío. Ahora: portada verde con el buscador y cuántas guías y zonas hay, las categorías como tarjetas (emoji, qué hay en cada una y cuántas guías), la destacada, una sección por categoría (las últimas 3 y "Ver las N"), "Por zona" con cuántas tiene cada una y "seguinos" al final. Con un filtro o una búsqueda, la grilla de resultados.
       → `324430f`
 - [x] **Inicio del blog: el Navbar y la portada no empalmaban, el texto no estaba centrado y la destacada iba sola en grande** — el Navbar pasa a un degradado horizontal (`--navbar-gradient`) y la portada usa el mismo, así no se nota el corte; el texto y el buscador, centrados como en la home; "Lo más nuevo" en tres columnas (la destacada primero) en vez de la tarjeta grande, y todas las grillas del blog en tres columnas.
-      → este commit
+      → `924e094`
 - [x] **La home no mostraba el blog** — solo un link en el pie. Ahora "Del blog: guías para tu próxima salida" con las últimas 3, después de la invitación a sumar lugares.
       → `324430f`
 - [x] **Las tarjetas del blog llegaban a cinco pastillas en tres renglones** — ahora tres como mucho (categoría, zona, distancia o puntos); la dificultad va con la fecha.
@@ -488,4 +488,4 @@ Recorrido con Chromium de todas las pantallas (compu 1440 px y celular
 ## 24 — Ideas del nicho
 
 - [x] **Accesos por actividad en la home** — una fila de pills debajo del buscador (Camping, Glamping, Trekking…) que lleva a cada actividad; se desliza de costado en el celular. Antes solo estaban en el desplegable del buscador.
-      → este commit
+      → `924e094`
