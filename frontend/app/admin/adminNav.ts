@@ -14,6 +14,7 @@ export const TAB_GROUPS: SidebarGroup[] = [
   { title: "Gestión", tabs: [
     { id: "lugares", label: "🗺️ Lugares" },
     { id: "fotos", label: "📷 Fotos" },
+    { id: "importar-lugares", label: "📥 Importar lugares" },
     { id: "importar-vias", label: "📥 Importar vías" },
     { id: "cuentas-eliminadas", label: "👤 Cuentas eliminadas" },
   ] },

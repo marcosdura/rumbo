@@ -59,8 +59,8 @@ export type AdminMode =
   | "resumen"
   | "nuevos" | "cambios" | "reportes" | "reclamos"
   | "lugares" | "fotos" | "importar-vias" | "cuentas-eliminadas"
-  | "blog"
+  | "blog" | "importar-lugares"
 
-export const ADMIN_MODES: AdminMode[] = ["resumen", "nuevos", "cambios", "reportes", "reclamos", "lugares", "fotos", "importar-vias", "cuentas-eliminadas", "blog"]
+export const ADMIN_MODES: AdminMode[] = ["resumen", "nuevos", "cambios", "reportes", "reclamos", "lugares", "fotos", "importar-vias", "cuentas-eliminadas", "blog", "importar-lugares"]
 
 export type SortBy = "name" | "category" | "department" | "date_desc" | "date_asc"

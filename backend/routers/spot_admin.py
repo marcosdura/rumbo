@@ -1,6 +1,7 @@
 """Moderación de lugares (solo el admin): el listado del panel, aprobar,
 rechazar, reactivar y borrar."""
 from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from database import get_db
 from auth import get_current_admin_user
@@ -16,6 +17,7 @@ from slugs import generate_slug
 from notifications import notify
 from spot_changes import unpublish_spot, reject_spot as reject_spot_with_reason, get_pending_request, request_photos, destroy_cloudinary_images
 import cloudinary
+import place_import
 import os
 
 
@@ -166,3 +168,29 @@ def reject_spot(request: Request, spot_id: int, body: SpotReject, db: Session = 
     reject_spot_with_reason(db, spot, body.reason, by=admin.get("email"))
     db.commit()
     return {"id": spot.id, "is_approved": False, "rejection_reason": spot.rejection_reason}
+
+
+# ─── Importar lugares desde una planilla (place_import.py) ─────────────────
+
+class PlaceImportBody(BaseModel):
+    rows: list[dict] = Field(min_length=1, max_length=place_import.MAX_ROWS)
+    # Publicados ya; si no, quedan en "Lugares nuevos" para revisar.
+    publish: bool = False
+    # Solo revisar (la vista previa): no guarda nada.
+    dry_run: bool = True
+
+
+@router.post("/admin/spots/import")
+@limiter.limit("20/minute")
+def import_places(request: Request, body: PlaceImportBody, db: Session = Depends(get_db), admin: dict = Depends(get_current_admin_user)):
+    """Lugares desde un Excel o un CSV: dice qué fila es nueva, cuál ya existe
+    (se saltea) y qué le falta a cada una. Si alguna tiene errores, no se
+    importa ninguna."""
+    result = place_import.import_places(
+        db, body.rows, owner_email=admin.get("email"), publish=body.publish, dry_run=body.dry_run,
+    )
+    if body.dry_run or result["counts"]["error"]:
+        db.rollback()
+    else:
+        db.commit()
+    return result
