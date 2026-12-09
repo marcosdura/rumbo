@@ -288,6 +288,11 @@ export default function SpotsMap({ spots, highlightedSpotId, mapExpanded, active
 
   const activeSpotId = hoveredSpotId ?? highlightedSpotId
 
+  // El círculo de "cerca de" en su propia capa, dibujada hasta dos mapas más
+  // allá de lo que se ve: con la de siempre (un 10 %), al arrastrar se veía
+  // cortado y se completaba recién al soltar, como si se reajustara.
+  const originRenderer = useMemo(() => L.svg({ padding: 2 }), [])
+
   // Lo que se encuadra: los lugares y, si hay, la localidad.
   const fitSpots = useMemo(
     () => (origin ? [{ id: `origin-${origin.name}`, lat: origin.lat, lng: origin.lng }, ...validSpots] : validSpots),
@@ -374,6 +379,16 @@ export default function SpotsMap({ spots, highlightedSpotId, mapExpanded, active
         .leaflet-zoom-animated {
           transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1) !important;
         }
+        /* Menos la capa del círculo de "cerca de": Leaflet la mueve sola al
+           terminar de arrastrar y la anima con el zoom. Con la transición de
+           arriba se deslizaba después de cada movimiento y en el zoom
+           desaparecía hasta el final. Queda la de Leaflet. */
+        .leaflet-overlay-pane svg.leaflet-zoom-animated {
+          transition: none !important;
+        }
+        .leaflet-zoom-anim .leaflet-overlay-pane svg.leaflet-zoom-animated {
+          transition: transform 0.25s cubic-bezier(0, 0, 0.25, 1) !important;
+        }
       `}</style>
 
       <MapContainer
@@ -396,12 +411,14 @@ export default function SpotsMap({ spots, highlightedSpotId, mapExpanded, active
                 center={[origin.lat, origin.lng]}
                 radius={origin.radius_km * 1000}
                 interactive={false}
+                renderer={originRenderer}
                 pathOptions={{ color: '#2d6a4f', weight: 1.5, dashArray: '6 6', fillColor: '#2d6a4f', fillOpacity: 0.04 }}
               />
             )}
             <CircleMarker
               center={[origin.lat, origin.lng]}
               radius={7}
+              renderer={originRenderer}
               pathOptions={{ color: '#fff', weight: 3, fillColor: '#1b4332', fillOpacity: 1 }}
             >
               <Tooltip direction="top" offset={[0, -8]}>{origin.name}</Tooltip>
