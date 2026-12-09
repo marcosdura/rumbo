@@ -164,10 +164,12 @@ function SpotDetails({ spot }) {
           </div>
         )}
 
+        {/* Sin ningún dato de contacto no se muestra la sección (antes: un
+            "No hay información de contacto disponible" que no ayudaba). */}
+        {hasContact && (
         <div>
         <SectionLabel first>Contacto</SectionLabel>
 
-        {hasContact ? (
           <div style={{ display: "flex", flexDirection: "column" }}>
             {contactRows.map((row, i) => (
               <div
@@ -180,12 +182,8 @@ function SpotDetails({ spot }) {
               </div>
             ))}
           </div>
-        ) : (
-          <div style={{ padding: "11px 10px", borderTop: "1px solid #ede9e1", borderBottom: "1px solid #ede9e1" }}>
-            <span className="detail-value-dim">No hay información de contacto disponible.</span>
-          </div>
-        )}
         </div>
+        )}
 
       </div>
     </>

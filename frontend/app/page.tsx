@@ -9,9 +9,11 @@ import HeroHeader from "@/components/layout/HeroHeader"
 import SpotSection from "@/components/spots/SpotSection"
 import SearchBar from "@/components/spots/SearchBar"
 import AddPlaceInvite from "@/components/spots/AddPlaceInvite"
+import HomeGuides from "@/components/blog/HomeGuides"
 import ReloadButton from "@/components/ui/ReloadButton"
 import { api } from "@/lib/api"
 import { heroTagline, type HomeData } from "@/lib/home"
+import type { BlogSummary } from "@/lib/blog"
 
 // Se arma en el servidor (antes se pedía todo desde el navegador: Google
 // veía la página sin lugares y el usuario un esqueleto de carga). Las
@@ -34,13 +36,25 @@ async function loadHome(): Promise<HomeData | null> {
   }
 }
 
+// Las últimas guías del blog ("Del blog"). Si el blog falla, la home sale
+// igual, sin esa sección.
+const GUIDES = 3
+async function loadGuides(): Promise<BlogSummary[]> {
+  try {
+    const { data } = await api.get<BlogSummary[]>("/blog/posts", { next: { revalidate: REVALIDATE_SECONDS } })
+    return Array.isArray(data) ? data.slice(0, GUIDES) : []
+  } catch {
+    return []
+  }
+}
+
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
   openGraph: { url: "/" },
 }
 
 export default async function Home() {
-  const data = await loadHome()
+  const [data, guides] = await Promise.all([loadHome(), loadGuides()])
   const sections = data?.sections ?? []
 
   return (
@@ -124,10 +138,10 @@ export default async function Home() {
                     loading={false}
                     eager={i === 0}
                   />
-                  {i === INVITE_AFTER - 1 && <AddPlaceInvite />}
+                  {i === INVITE_AFTER - 1 && <><AddPlaceInvite /><HomeGuides posts={guides} /></>}
                 </Fragment>
               ))}
-              {sections.length < INVITE_AFTER && <AddPlaceInvite />}
+              {sections.length < INVITE_AFTER && <><AddPlaceInvite /><HomeGuides posts={guides} /></>}
             </>
           )}
 

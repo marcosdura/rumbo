@@ -3,6 +3,9 @@
 // El recorrido de una ruta de trekking (backend/route_tracks.py): el mapa y
 // "Descargar GPX", o la invitación a subirlo. Lo sube cualquiera con sesión
 // y pasa por revisión del admin.
+// El perfil de altura, el mismo de las notas del blog (SVG: sin Leaflet).
+import ElevationProfile from "@/components/blog/ElevationProfile"
+import { directionsUrl } from "@/lib/spotDetail"
 import { useState } from "react"
 import dynamic from "next/dynamic"
 import { useSession } from "next-auth/react"
@@ -91,9 +94,14 @@ export default function RouteTrack({ routeId, routeName, routeSlug, track, pendi
     return (
       <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
         <TrackMap points={track.points} />
+        <ElevationProfile points={track.points} />
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
           <span style={{ fontSize: 13, color: "var(--muted-strong)" }}>{facts.join(" · ")}</span>
-          <button type="button" className="btn-hover" style={button} onClick={download}>⬇ Descargar GPX</button>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            {/* Al inicio del recorrido, no al centro del lugar. */}
+            <a className="btn-hover" style={{ ...button, textDecoration: "none" }} href={directionsUrl(track.points[0][0], track.points[0][1])} target="_blank" rel="noopener noreferrer">🧭 Cómo llegar al inicio</a>
+            <button type="button" className="btn-hover" style={button} onClick={download}>⬇ Descargar GPX</button>
+          </div>
         </div>
       </div>
     )

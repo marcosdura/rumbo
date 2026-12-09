@@ -8,11 +8,11 @@ import type { TrackPoint } from "@/lib/gpx"
 
 export type BlogCategory = "rutas" | "refugios" | "consejos" | "equipo"
 
-export const BLOG_CATEGORIES: { slug: BlogCategory; label: string; emoji: string }[] = [
-  { slug: "rutas", label: "Rutas", emoji: "🥾" },
-  { slug: "refugios", label: "Refugios", emoji: "🛖" },
-  { slug: "consejos", label: "Consejos", emoji: "💡" },
-  { slug: "equipo", label: "Equipo", emoji: "🎒" },
+export const BLOG_CATEGORIES: { slug: BlogCategory; label: string; emoji: string; description: string }[] = [
+  { slug: "rutas", label: "Rutas", emoji: "🥾", description: "Senderos y caminatas, con mapa y recorrido." },
+  { slug: "refugios", label: "Refugios", emoji: "🛖", description: "Travesías de varios días durmiendo en la montaña." },
+  { slug: "consejos", label: "Consejos", emoji: "💡", description: "Para salir preparado y volver con ganas." },
+  { slug: "equipo", label: "Equipo", emoji: "🎒", description: "Qué llevar, qué comprar y cómo cuidarlo." },
 ]
 
 export const categoryLabel = (slug: string) => BLOG_CATEGORIES.find(c => c.slug === slug)?.label ?? slug
@@ -331,5 +331,13 @@ export function filterOptions(posts: BlogSummary[]) {
   const regions = [...new Set(posts.map(p => p.region).filter((r): r is string => !!r))].sort((a, b) => a.localeCompare(b, "es"))
   const difficulties = (Object.keys(DIFFICULTIES) as Difficulty[]).filter(d => posts.some(p => p.facts?.difficulty === d))
   return { regions, difficulties }
+}
+
+// Las zonas con notas y cuántas tiene cada una (la más usada primero).
+export function regionCounts(posts: BlogSummary[]): { region: string; count: number }[] {
+  const counts = new Map<string, number>()
+  for (const p of posts) if (p.region) counts.set(p.region, (counts.get(p.region) ?? 0) + 1)
+  return [...counts].map(([region, count]) => ({ region, count }))
+    .sort((a, b) => b.count - a.count || a.region.localeCompare(b.region, "es"))
 }
 

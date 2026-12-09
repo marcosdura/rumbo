@@ -1,7 +1,9 @@
 // El perfil de altura de un recorrido (lib/elevation.ts): el gráfico que
-// tienen todas las guías de trekking. Sin alturas en el GPX, no se muestra.
+// tienen todas las guías de trekking. En las notas del blog y en la página
+// de una ruta. Sin alturas en el GPX, no se muestra.
 import { elevationProfile, profilePaths } from "@/lib/elevation"
 import type { TrackPoint } from "@/lib/gpx"
+import "./ElevationProfile.css"
 
 const W = 600
 const H = 140

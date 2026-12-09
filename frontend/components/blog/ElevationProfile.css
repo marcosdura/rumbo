@@ -1,0 +1,12 @@
+/* El perfil de altura de un recorrido (ElevationProfile.tsx): en el blog y
+   en la página de una ruta de trekking. */
+.blog-profile { margin: 0; width: 100%; }
+.blog-profile-chart { position: relative; height: 120px; border-radius: 12px; background: #f5f9f6; overflow: hidden; }
+.blog-profile-chart svg { width: 100%; height: 100%; display: block; }
+.blog-profile-max, .blog-profile-min {
+  position: absolute; left: 8px; font-size: 11px; font-weight: 600; color: var(--muted-strong);
+  background: rgba(255,255,255,0.85); padding: 1px 6px; border-radius: 6px;
+}
+.blog-profile-max { top: 6px; }
+.blog-profile-min { bottom: 6px; }
+.blog-profile-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 4px; }

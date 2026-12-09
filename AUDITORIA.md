@@ -461,3 +461,37 @@ impacto:
 - [x] **Editor: guardado automático, link de vista previa y publicación programada.**
       Guardado en el navegador con aviso para recuperar; `/blog/vista-previa/<token>` (fuera de Google); fecha de publicación futura = Programada (no se ve hasta entonces).
       → `ace8d76`
+
+---
+
+# Sexta auditoría — 09/12/2026: recorrido de pantallas y el nicho
+
+Recorrido con Chromium de todas las pantallas (compu 1440 px y celular
+390 px, con y sin sesión, y el admin) con los datos de ejemplo.
+
+## 23 — Pantallas
+
+- [x] **El inicio del blog era una lista con pastillas chicas** — sin portada, sin categorías visibles y, con pocas notas, mucho vacío. Ahora: portada verde con el buscador y cuántas guías y zonas hay, las categorías como tarjetas (emoji, qué hay en cada una y cuántas guías), la destacada, una sección por categoría (las últimas 3 y "Ver las N"), "Por zona" con cuántas tiene cada una y "seguinos" al final. Con un filtro o una búsqueda, la grilla de resultados.
+      → este commit
+- [x] **La home no mostraba el blog** — solo un link en el pie. Ahora "Del blog: guías para tu próxima salida" con las últimas 3, después de la invitación a sumar lugares.
+      → este commit
+- [x] **Las tarjetas del blog llegaban a cinco pastillas en tres renglones** — ahora tres como mucho (categoría, zona, distancia o puntos); la dificultad va con la fecha.
+      → este commit
+- [x] **La página de una ruta no tenía perfil de altura ni cómo llegar al inicio** — el mismo perfil del blog debajo del mapa y "Cómo llegar al inicio" (al primer punto del recorrido, no al centro del lugar).
+      → este commit
+- [x] **"Contacto" vacío en la página de un lugar** — "No hay información de contacto disponible" en los lugares públicos (un cerro, una playa): sin datos, la sección no se muestra.
+      → este commit
+- *Revisado y bien:* búsqueda (lista y mapa), listados por actividad y departamento, perfil, favoritos, reseñas, notificaciones, agregar lugar, dashboard del dueño, admin, legal y 404, en la compu y el celular; sin errores de JavaScript.
+
+## 24 — Ideas del nicho (sin hacer: para elegir)
+
+Comparado con AllTrails, Komoot, Wikiloc, Outdooractive y Hipcamp:
+
+- [ ] **Accesos por actividad en la home** — tarjetas grandes debajo del buscador (Camping, Trekking, Surf…) con cuántos lugares hay; hoy solo están en el desplegable del buscador.
+- [ ] **Filtros de trekking en la búsqueda** — por distancia, duración y dificultad de las rutas (AllTrails/Komoot lo tienen como filtro principal).
+- [ ] **"¿Fuiste? Contá cómo estaba"** — condiciones recientes con fecha, en lugares y guías (ya en ideas.md); necesita moderación.
+- [ ] **Listas propias para compartir** — "Finde en Rocha" (ya en ideas.md); es lo que más comparten en Komoot y AllTrails.
+- [ ] **Puntaje por aspectos en las reseñas** — limpieza, acceso, señalización (Hipcamp, Google Maps), además de las estrellas.
+- [ ] **Fotos de la comunidad en la galería del lugar** — juntar las de las reseñas con las del dueño en la galería principal.
+- [ ] **Lugares parecidos** — además de "Cerca de acá", los de la misma actividad en otros departamentos.
+- [ ] **Cerca mío** — ordenar por distancia (ya en ideas.md; hoy bloqueado a propósito por la política de privacidad).

@@ -21,14 +21,22 @@ describe("Inicio del blog", () => {
     expect(screen.getByRole("link", { name: /Nota b/ }).className).toContain("is-featured")
   })
 
-  it("filtra por categoría y deja el link para compartir", () => {
+  it("las categorías como tarjetas: filtran y dejan el link para compartir", () => {
     render(<BlogHome posts={posts} />)
-    fireEvent.click(screen.getByRole("button", { name: /Rutas/ }))
+    fireEvent.click(screen.getByRole("button", { name: /Rutas.*2 guías/ }))
     expect(titles()).toEqual(["Nota a", "Nota c"])
     expect(window.location.search).toBe("?categoria=rutas")
-    fireEvent.click(screen.getByRole("button", { name: /Todas/ }))
+    expect(screen.getByText(/2 guías en/)).toBeTruthy()
+    fireEvent.click(screen.getByRole("button", { name: "Ver todas" }))
     expect(titles()).toHaveLength(3)
     expect(window.location.search).toBe("")
+  })
+
+  it("sin filtros: una sección por categoría, sin repetir la destacada", () => {
+    render(<BlogHome posts={posts} />)
+    expect(screen.getByRole("heading", { level: 2, name: /Rutas/ })).toBeTruthy()
+    // La de Consejos es la destacada: su sección queda vacía y no aparece.
+    expect(screen.queryByRole("heading", { level: 2, name: /^💡 Consejos/ })).toBeNull()
   })
 
   it("solo las categorías que tienen notas", () => {
@@ -61,13 +69,21 @@ describe("Con muchas notas", () => {
     expect(screen.getByText(/No hay notas con eso/)).toBeTruthy()
   })
 
-  it("por zona, y de a 12 con «Ver más»", () => {
+  it("cada sección muestra 3; «Ver las N» lleva a todas, de a 12", () => {
     render(<BlogHome posts={many} />)
-    // La destacada + 12.
-    expect(titles()).toHaveLength(13)
-    fireEvent.click(screen.getByRole("button", { name: "Ver más notas (3)" }))
+    // La destacada + 3 de la sección Rutas.
+    expect(titles()).toHaveLength(4)
+    fireEvent.click(screen.getByRole("button", { name: "Ver las 16 →" }))
+    expect(titles()).toHaveLength(12)
+    fireEvent.click(screen.getByRole("button", { name: "Ver más notas (4)" }))
     expect(titles()).toHaveLength(16)
     fireEvent.change(screen.getByRole("combobox", { name: "Zona" }), { target: { value: "Rocha" } })
+    expect(titles()).toHaveLength(8)
+  })
+
+  it("por zona, con cuántas guías tiene cada una", () => {
+    render(<BlogHome posts={many} />)
+    fireEvent.click(screen.getByRole("button", { name: "Rocha 8" }))
     expect(titles()).toHaveLength(8)
   })
 })
