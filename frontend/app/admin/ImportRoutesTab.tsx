@@ -6,18 +6,11 @@
 // filas tienen errores (lib/routeImport.ts, backend/route_import.py).
 import { useEffect, useMemo, useState, type ChangeEvent } from "react"
 import { api, ApiError } from "@/lib/api"
-import { card, input } from "@/lib/theme"
+import { actionButton as button, card, input } from "@/lib/theme"
 import { parseCsv, routeKey, rowsFromMatrix, type ParsedRow } from "@/lib/routeImport"
 import type { AdminSpot } from "./types"
 
 type Sector = { id: number; name: string; routes: { name: string }[] }
-
-const button = (primary: boolean, disabled = false) => ({
-  padding: "9px 18px", borderRadius: 12, fontSize: 13, fontWeight: 600, fontFamily: "inherit",
-  cursor: disabled ? "default" : "pointer", opacity: disabled ? 0.5 : 1,
-  border: primary ? "1px solid var(--primary)" : "1px solid var(--border)",
-  background: primary ? "var(--primary)" : "#fff", color: primary ? "#fff" : "#3d3d3a",
-}) as const
 
 const STATUS = {
   nueva: { label: "Nueva", bg: "#e3f2e9", color: "#1f5135" },

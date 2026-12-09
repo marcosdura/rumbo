@@ -1,20 +1,13 @@
 "use client"
 import { Suspense, useState, useEffect, useRef, type KeyboardEvent, type MouseEvent as ReactMouseEvent } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
+import { DEPARTMENTS as departments } from "@/components/agregar-lugar/constants"
 import { api } from "@/lib/api"
+import { CATEGORY_EMOJI as ACTIVITY_EMOJI } from "@/lib/categories"
+import { fold as normalize } from "@/lib/text"
 import "./search-bar.css"
 
 export const activities = ["Camping", "Glamping", "Escalada", "Kayak", "Trekking", "Surf", "Motorhome"]
-const ACTIVITY_EMOJI: Record<string, string> = { Camping:"🏕️", Glamping:"🛖", Trekking:"🥾", Escalada:"🧗", Surf:"🏄", Kayak:"🛶", Motorhome:"🚐" }
-const departments = [
-  "Artigas","Canelones","Cerro Largo","Colonia","Durazno","Flores",
-  "Florida","Lavalleja","Maldonado","Montevideo","Paysandú","Río Negro",
-  "Rivera","Rocha","Salto","San José","Soriano","Tacuarembó","Treinta y Tres"
-]
-
-function normalize(str: string) {
-  return str.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim()
-}
 
 // Un lugar sugerido mientras se escribe en "Dónde" (GET /spots/suggest).
 type PlaceSuggestion = { id: number; name: string; slug: string; department: string | null; category: string | null }

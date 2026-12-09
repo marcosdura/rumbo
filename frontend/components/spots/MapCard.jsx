@@ -1,7 +1,8 @@
 "use client"
 
 import { useState } from "react"
-import { MapContainer, TileLayer, Marker, Popup } from "react-leaflet"
+import { MapContainer, Marker, Popup } from "react-leaflet"
+import OsmTiles from "@/components/maps/OsmTiles"
 import "leaflet/dist/leaflet.css"
 import L from "leaflet"
 import { directionsUrl } from "@/lib/spotDetail"
@@ -114,10 +115,7 @@ function MapCard({ lat, lng, name }) {
           // mapa al pasar por encima. Quedan los botones + / −.
           scrollWheelZoom={false}
         >
-          <TileLayer
-            url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-          />
+          <OsmTiles />
           <Marker position={position} icon={icon}>
             <Popup>{name}</Popup>
           </Marker>

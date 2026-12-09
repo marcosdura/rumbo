@@ -39,3 +39,12 @@ export const pill = (active: boolean, danger = false): CSSProperties => ({
   background: active ? (danger ? "var(--danger)" : "var(--primary)") : "#f7f5f0",
   color: active ? "#fff" : "#3d3d3a",
 })
+
+// Botón de las herramientas del admin (importar lugares, importar vías):
+// verde el principal, blanco el secundario; apagado si no se puede usar.
+export const actionButton = (primary: boolean, disabled = false): CSSProperties => ({
+  padding: "9px 18px", borderRadius: 12, fontSize: 13, fontWeight: 600, fontFamily: "inherit",
+  cursor: disabled ? "default" : "pointer", opacity: disabled ? 0.5 : 1,
+  border: primary ? "1px solid var(--primary)" : "1px solid var(--border)",
+  background: primary ? "var(--primary)" : "#fff", color: primary ? "#fff" : "#3d3d3a",
+})

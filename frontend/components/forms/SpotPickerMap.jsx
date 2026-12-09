@@ -2,7 +2,8 @@
 // Mapa para elegir un lugar existente tocando su pin (agregar-lugar). El
 // elegido se resalta y, si se elige desde el buscador, el mapa va hasta él.
 import { useEffect, useRef } from "react"
-import { MapContainer, TileLayer, CircleMarker, Tooltip, useMap } from "react-leaflet"
+import { MapContainer, CircleMarker, Tooltip, useMap } from "react-leaflet"
+import OsmTiles from "@/components/maps/OsmTiles"
 import "leaflet/dist/leaflet.css"
 import L from "leaflet"
 
@@ -32,10 +33,7 @@ export default function SpotPickerMap({ spots, selectedId, onSelect }) {
   const selected = spots.find(s => s.id === selectedId) ?? null
   return (
     <MapContainer center={[-32.5, -55.7]} zoom={6} style={{ height: "100%", width: "100%" }} scrollWheelZoom>
-      <TileLayer
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-      />
+      <OsmTiles />
       <FitAll spots={spots} />
       <FlyToSelected spot={selected} />
       {spots.map(s => {

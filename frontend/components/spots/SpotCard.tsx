@@ -5,14 +5,10 @@ import FavoriteButton from "@/components/spot-detail/FavoriteButton"
 import Pill from "@/components/ui/Pill"
 import ExtraCategories from "@/components/ui/ExtraCategories"
 import { CldImage } from 'next-cloudinary'
+import { CATEGORY_EMOJI } from "@/lib/categories"
 import { PETS_EMOJI, factsLine, ratingLabel, type CardSpot } from "@/lib/spotCard"
 import type { SpotListItem } from "@/lib/types"
 import "./SpotCard.css"
-
-const CATEGORY_EMOJI: Record<string, string> = {
-  Camping: "🏕️", Glamping: "🛖", Trekking: "🥾",
-  Escalada: "🧗", Surf: "🏄", Kayak: "🛶", Motorhome: "🚐",
-}
 
 // Lo que muestra una card: los datos del listado (GET /spots, home, cercanos, favoritos).
 export type SpotCardData = SpotListItem & CardSpot & {

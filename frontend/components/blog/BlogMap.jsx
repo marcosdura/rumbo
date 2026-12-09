@@ -6,19 +6,16 @@
 // búsqueda (SpotsMap.createPillIcon) con el número del punto adelante. El
 // del punto que se está leyendo se resalta; el elegido se centra y abre su
 // globo.
-import { MapContainer, TileLayer, Polyline, CircleMarker, useMap } from 'react-leaflet'
+import { MapContainer, Polyline, CircleMarker, useMap } from 'react-leaflet'
+import OsmTiles from '@/components/maps/OsmTiles'
 import 'leaflet/dist/leaflet.css'
 import L from 'leaflet'
 import { Fragment, useEffect, useMemo, useRef } from 'react'
 import { pointAnchor } from '@/lib/blog'
+import { escapeHtml } from '@/lib/text'
 import { createPillIcon } from '@/components/spots/SpotsMap'
 
 export const TRACK_COLORS = ['#1b4332', '#b5651d', '#3a6ea5', '#8e3b46']
-
-const escapeHtml = (str) =>
-  String(str ?? '').replace(/[&<>"']/g, (c) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[c]))
 
 // El pin de un punto: el de la búsqueda. Un lugar de Rumbo lleva el emoji de
 // su actividad; un punto libre, el de su tipo (refugio, mirador…).
@@ -139,10 +136,7 @@ export default function BlogMap({ points, tracks, activeId, selected, sectionIds
     // Como el mapa del lugar (MapCard): la rueda del mouse baja por la
     // página; para acercarse, los botones + / −.
     <MapContainer center={center} zoom={11} minZoom={2} scrollWheelZoom={false} style={{ height: '100%', width: '100%' }}>
-      <TileLayer
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-      />
+      <OsmTiles />
       {tracks.map((track, i) => {
         const line = track.points.map(([lat, lng]) => [lat, lng])
         const color = TRACK_COLORS[i % TRACK_COLORS.length]

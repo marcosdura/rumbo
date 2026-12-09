@@ -1,3 +1,4 @@
+import { fold } from "@/lib/text"
 // Lugares para elegir en agregar-lugar (playas, lagunas, lugares de
 // escalada): vienen de /spots/pins, con coordenadas para el mapa.
 export type PickableSpot = {
@@ -8,9 +9,8 @@ export type PickableSpot = {
   lng?: number | null
 }
 
-export function normalize(text: string): string {
-  return text.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").trim()
-}
+// Para comparar nombres: lib/text.fold (sin tildes, mayúsculas ni espacios de más).
+export const normalize = fold
 
 // Busca por nombre o departamento, sin importar mayúsculas ni tildes: "la
 // pedrera" encuentra "La Pedrera", "rocha" todas las de Rocha. Primero los

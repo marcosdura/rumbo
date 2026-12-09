@@ -20,18 +20,13 @@ from notifications import notify_admin
 from spot_changes import plan_spot_edit, execute_spot_edit, serialize_request, get_pending_request, request_photos, owner_visible_requests
 import cloudinary
 import cloudinary.uploader
-import os
 import re
 from spot_payloads import SPOT_DETAIL_OPTIONS, spot_detail
 
 
 router = APIRouter()
 
-cloudinary.config(
-    cloud_name=os.getenv("CLOUDINARY_CLOUD_NAME"),
-    api_key=os.getenv("CLOUDINARY_API_KEY"),
-    api_secret=os.getenv("CLOUDINARY_API_SECRET")
-)
+# Cloudinary se configura una sola vez: cloudinary_config.py (lo carga main.py).
 
 # Crear un spot
 # usa la sesion para hablar con la DB

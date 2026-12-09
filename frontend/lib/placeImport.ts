@@ -2,6 +2,7 @@
 // Acá solo se leen las filas y se pasan a los nombres de campo del backend;
 // validar (categoría, departamento, coordenadas, sí/no) lo hace
 // backend/place_import.py, que devuelve el estado de cada fila.
+import { fold } from "@/lib/text"
 
 export type PlaceField =
   | "name" | "category" | "department" | "description" | "lat" | "lng" | "activities" | "price"
@@ -29,7 +30,6 @@ export const PLACE_TEMPLATE_HEADERS = [
 ] as const
 export const MAX_PLACE_ROWS = 500
 
-const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim()
 
 // Cómo puede venir escrito cada encabezado.
 const HEADERS: Record<PlaceField, string[]> = {

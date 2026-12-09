@@ -3,6 +3,8 @@
 // reglas que el backend (backend/route_import.py) y dice cuáles son nuevas y
 // cuáles actualizan una vía que ya está en el sector.
 
+import { fold } from "@/lib/text"
+
 export type RouteType = "boulder" | "deportiva" | "tradicional"
 
 export type ImportRow = {
@@ -23,7 +25,6 @@ export const MAX_ROWS = 500
 const GRADE = /^[3-9][abc]?\+?$/
 
 type Field = keyof ImportRow
-const fold = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim()
 
 // Cómo puede venir escrito cada encabezado.
 const HEADERS: Record<Field, string[]> = {

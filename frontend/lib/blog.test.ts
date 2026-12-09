@@ -15,6 +15,10 @@ describe("Texto con formato", () => {
   it("un link peligroso queda como texto", () => {
     expect(parseInline("[clic](javascript:alert(1))")[0]).toEqual({ t: "text", v: "clic" })
     expect(safeHref("//evil.com")).toBeNull()
+    // El navegador toma "/\evil.com" como "//evil.com".
+    expect(safeHref("/\\evil.com")).toBeNull()
+    expect(safeHref("/spots/a\\b")).toBeNull()
+    expect(safeHref("/spots/cerro-arequita")).toBe("/spots/cerro-arequita")
     expect(safeHref("data:text/html,x")).toBeNull()
     expect(safeHref("https://wikiloc.com/ruta")).toBe("https://wikiloc.com/ruta")
   })

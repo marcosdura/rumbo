@@ -376,24 +376,50 @@ piden sesión o admin) y lectura del código.
 
 ## 20 — Importante (amarillo)
 
-- [ ] **[Media] "Aparece en estas guías" lee todas las notas en cada visita** — `GET /blog/posts?spot=` carga el JSON entero (bloques y mapa) de cada nota publicada y filtra en Python, desde el navegador, en cada página de lugar.
-- [ ] **[Baja] "Guardar guía" pide la lista tres veces** — los tres botones de la nota piden `/blog/saved` a la vez al abrirla.
-- [ ] **[Baja] `/docs` y `/openapi.json` públicos en producción, y `localhost:3000` en CORS de producción.**
-- [ ] **[Baja] Un `Content-Length` que no es número da 500** — `int()` sin validar en `limit_body_size`.
-- [ ] **[Baja] El límite de pedidos vive en memoria** — con una instancia alcanza; con más, cada una cuenta por su lado. Dejar listo poder pasarlo a Redis.
-- [ ] **[Decisión] Aviso de cookies** — la política de privacidad dice que se usa Google Analytics, pero no se pide consentimiento. A evaluar con la Ley 18.331.
-- [ ] **[Baja] Componentes grandes y `.jsx` sin tipos** — sigue lo de la sección 11.
+- [x] **[Media] "Aparece en estas guías" lee todas las notas en cada visita** — `GET /blog/posts?spot=` carga el JSON entero (bloques y mapa) de cada nota publicada y filtra en Python, desde el navegador, en cada página de lugar.
+      Tabla `blog_post_spots` (migración 0029, llenada con las notas que había): se rearma al guardar (`blog.sync_spots`) y la página del lugar hace una consulta.
+      → `dcde27c`
+- [x] **[Baja] "Guardar guía" pide la lista tres veces** — los tres botones de la nota piden `/blog/saved` a la vez al abrirla.
+      Mientras hay un pedido para esa sesión, los demás esperan ese.
+      → `dcde27c`
+- [x] **[Baja] `/docs` y `/openapi.json` públicos en producción, y `localhost:3000` en CORS de producción.**
+      En Railway no se publican (`API_DOCS=on` los vuelve a mostrar) y `localhost:3000` solo fuera de Railway. Comprobado en producción: `/docs` da 404.
+      → `dcde27c`
+- [x] **[Baja] Un `Content-Length` que no es número da 500** — `int()` sin validar en `limit_body_size`.
+      Ahora 400.
+      → `dcde27c`
+- [x] **[Baja] El límite de pedidos vive en memoria** — con una instancia alcanza; con más, cada una cuenta por su lado. Dejar listo poder pasarlo a Redis.
+      Sigue en memoria (una instancia), pero con `RATE_LIMIT_STORAGE_URI=redis://...` pasa a Redis sin tocar código.
+      → `dcde27c`
+- [ ] **[Decisión] Aviso de cookies** — la política de privacidad dice que se usa Google Analytics, pero no se pide consentimiento. A evaluar con la Ley 18.331. Es una decisión de negocio (pedir permiso baja los datos de Analytics): no se tocó.
+- [ ] **[Baja] Componentes grandes y `.jsx` sin tipos** — sigue lo de la sección 11. Partirlos es un refactor grande sin cambio visible: se deja para después de salir.
 
 ## 21 — Repeticiones (verde)
 
-- [ ] **Emoji por categoría en tres lugares** — `lib/categories.ts`, `SpotCard` y `SpotsMap`.
-- [ ] **`escapeHtml` dos veces** — `SpotsMap` y `BlogMap`.
-- [ ] **Normalizar texto (sin tildes, minúsculas) en seis archivos.**
-- [ ] **La capa de OpenStreetMap (URL y atribución) en siete mapas.**
-- [ ] **Los departamentos en dos listas del frontend** — `agregar-lugar/constants` y `SearchBar`.
-- [ ] **El estilo de botón de las dos pestañas de importar.**
-- [ ] **`cloudinary.config` en tres lugares** — `spot_admin`, `spot_owner` y `cloudinary_config.py` (este último no lo importa nadie).
-- [ ] **[Baja] `safeHref` del blog deja pasar `/\otro-sitio.com`** — el navegador lo toma como `//otro-sitio.com`. Lo escribe solo el admin, pero es una línea.
+- [x] **Emoji por categoría en tres lugares** — `lib/categories.ts`, `SpotCard` y `SpotsMap`.
+      Uno solo: `lib/categories.ts` (también el de `SearchBar`, que tenía el suyo). SpotsMap tenía además categorías que Rumbo no usa (Senderismo, MTB, Pesca...).
+      → este commit
+- [x] **`escapeHtml` dos veces** — `SpotsMap` y `BlogMap`.
+      `lib/text.ts`.
+      → este commit
+- [x] **Normalizar texto (sin tildes, minúsculas) en seis archivos.**
+      `fold` y `stripAccents` en `lib/text.ts`.
+      → este commit
+- [x] **La capa de OpenStreetMap (URL y atribución) en siete mapas.**
+      `components/maps/OsmTiles.tsx`.
+      → este commit
+- [x] **Los departamentos en dos listas del frontend** — `agregar-lugar/constants` y `SearchBar`.
+      `SearchBar` usa la de `agregar-lugar/constants`.
+      → este commit
+- [x] **El estilo de botón de las dos pestañas de importar.**
+      `actionButton` en `lib/theme.ts`.
+      → este commit
+- [x] **`cloudinary.config` en tres lugares** — `spot_admin`, `spot_owner` y `cloudinary_config.py` (este último no lo importa nadie).
+      Solo en `cloudinary_config.py`, que carga `main.py`; sin los imports que sobraban.
+      → este commit
+- [x] **[Baja] `safeHref` del blog deja pasar `/\otro-sitio.com`** — el navegador lo toma como `//otro-sitio.com`. Lo escribe solo el admin, pero es una línea.
+      Rechaza la barra invertida en un link interno.
+      → este commit
 
 ## 22 — El blog frente al nicho
 

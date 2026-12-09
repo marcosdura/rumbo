@@ -4,7 +4,8 @@
 // libres se arrastran para ubicarlos mejor; con "Ubicar en el mapa" el
 // próximo clic los pone ahí. Se encuadra cuando se suma o se saca algo, no
 // al arrastrar.
-import { MapContainer, TileLayer, Polyline, useMap, useMapEvents } from 'react-leaflet'
+import { MapContainer, Polyline, useMap, useMapEvents } from 'react-leaflet'
+import OsmTiles from '@/components/maps/OsmTiles'
 import 'leaflet/dist/leaflet.css'
 import L from 'leaflet'
 import { useEffect, useMemo, useRef } from 'react'
@@ -71,10 +72,7 @@ export default function EditorMap({ points, tracks, placing, selectedId, onPlace
 
   return (
     <MapContainer center={latLngs[0] ?? [-32.5, -56.0]} zoom={latLngs.length ? 11 : 6} minZoom={2} scrollWheelZoom style={{ height: '100%', width: '100%' }}>
-      <TileLayer
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-      />
+      <OsmTiles />
       {tracks.map((track, i) => (
         <Polyline key={track.id} positions={track.points.map(([lat, lng]) => [lat, lng])} pathOptions={{ color: TRACK_COLORS[i % TRACK_COLORS.length], weight: 4, opacity: 0.9 }} />
       ))}

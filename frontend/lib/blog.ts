@@ -149,7 +149,9 @@ const INLINE = /\*\*(.+?)\*\*|\*(.+?)\*|\[([^\]]+)\]\(([^)\s]+)\)/g
 // Solo links de afuera por http(s) o páginas de Rumbo ("/lugares/camping"):
 // nada de javascript: ni data:.
 export function safeHref(href: string): string | null {
-  if (/^\/(?!\/)/.test(href)) return href
+  // Un link interno: "/algo", pero no "//sitio" ni "/\sitio" (el navegador
+  // toma los dos como un link a otro sitio).
+  if (/^\/(?![/\\])/.test(href)) return href.includes("\\") ? null : href
   try {
     const url = new URL(href)
     return url.protocol === "https:" || url.protocol === "http:" ? url.href : null

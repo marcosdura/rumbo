@@ -7,16 +7,9 @@
 // revisar, salvo que se marque publicarlos ya.
 import { useState, type ChangeEvent } from "react"
 import { api, ApiError } from "@/lib/api"
-import { card } from "@/lib/theme"
+import { actionButton as button, card } from "@/lib/theme"
 import { placeRowsFromMatrix, type PlaceImportResponse, type PlaceRow, type PlaceStatus } from "@/lib/placeImport"
 import { parseCsv } from "@/lib/routeImport"
-
-const button = (primary: boolean, disabled = false) => ({
-  padding: "9px 18px", borderRadius: 12, fontSize: 13, fontWeight: 600, fontFamily: "inherit",
-  cursor: disabled ? "default" : "pointer", opacity: disabled ? 0.5 : 1,
-  border: primary ? "1px solid var(--primary)" : "1px solid var(--border)",
-  background: primary ? "var(--primary)" : "#fff", color: primary ? "#fff" : "#3d3d3a",
-}) as const
 
 const STATUS: Record<PlaceStatus, { label: string; bg: string; color: string }> = {
   nuevo: { label: "Nuevo", bg: "#e3f2e9", color: "#1f5135" },

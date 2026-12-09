@@ -2,6 +2,7 @@
 // exportan Wikiloc, Strava, Garmin y las apps de celular), se simplifica y
 // se manda como puntos (backend/route_tracks.py valida y calcula distancia
 // y desnivel). "Descargar GPX" lo vuelve a armar desde los puntos.
+import { stripAccents } from "@/lib/text"
 
 export type TrackPoint = [number, number, number | null]
 
@@ -54,6 +55,6 @@ ${pts}
 
 // "cumbre-del-cerro.gpx"
 export function gpxFileName(slug: string | null, name: string): string {
-  const base = slug || name.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
+  const base = slug || stripAccents(name.toLowerCase()).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")
   return `${base || "recorrido"}.gpx`
 }

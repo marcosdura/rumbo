@@ -1,33 +1,15 @@
 ﻿'use client';
 
-import { MapContainer, TileLayer, useMap } from 'react-leaflet';
+import { MapContainer, useMap } from 'react-leaflet';
+import OsmTiles from '@/components/maps/OsmTiles';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
 import 'leaflet.markercluster';
 import 'leaflet.markercluster/dist/MarkerCluster.css';
 import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 import { useEffect, useState, useRef, useMemo, useCallback } from 'react';
-
-const CATEGORY_EMOJI = {
-  'Camping':    '🏕️',
-  'Glamping':   '🛖',
-  'Escalada':   '🧗',
-  'Senderismo': '🥾',
-  'MTB':        '🚵',
-  'Surf':       '🏄',
-  'Natación':   '🏊',
-  'Pesca':      '🎣',
-  'Kayak':      '🛶',
-  'Ciclismo':   '🚴',
-  'Fotografía': '📷',
-  'Trekking':   '🥾',
-  'Motorhome':  '🚐',
-}
-
-const escapeHtml = (str) =>
-  String(str ?? '').replace(/[&<>"']/g, (c) => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
-  }[c]))
+import { CATEGORY_EMOJI } from '@/lib/categories';
+import { escapeHtml } from '@/lib/text';
 
 const buildExtraBadges = (extraCategories) => {
   const names = extraCategories || []
@@ -393,10 +375,7 @@ export default function SpotsMap({ spots, highlightedSpotId, mapExpanded, active
         maxBounds={[[-100, -200], [100, 180]]}
         style={{ height: '100%', width: '100%' }}
       >
-        <TileLayer
-          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-          attribution='© OpenStreetMap contributors'
-        />
+        <OsmTiles />
 
         <ResizeHandler trigger={mapExpanded} />
         {validSpots.length > 0 && <FitBounds spots={validSpots} mapExpanded={mapExpanded} />}

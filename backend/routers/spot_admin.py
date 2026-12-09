@@ -16,18 +16,12 @@ from sqlalchemy import func
 from slugs import generate_slug
 from notifications import notify
 from spot_changes import unpublish_spot, reject_spot as reject_spot_with_reason, get_pending_request, request_photos, destroy_cloudinary_images
-import cloudinary
 import place_import
-import os
 
 
 router = APIRouter()
 
-cloudinary.config(
-    cloud_name=os.getenv("CLOUDINARY_CLOUD_NAME"),
-    api_key=os.getenv("CLOUDINARY_API_KEY"),
-    api_secret=os.getenv("CLOUDINARY_API_SECRET")
-)
+# Cloudinary se configura una sola vez: cloudinary_config.py (lo carga main.py).
 
 
 @router.delete("/spots/{spot_id}")

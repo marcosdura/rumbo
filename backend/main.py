@@ -13,6 +13,7 @@ from sqlalchemy.orm import Session
 from database import get_db
 import uploads
 import observability
+import cloudinary_config  # noqa: F401  (configura Cloudinary al arrancar)
 
 # Logs y errores (Sentry si está SENTRY_DSN): antes que nada.
 observability.setup()

@@ -1,5 +1,6 @@
 // Lo común del SEO: títulos, descripciones, imagen por defecto al compartir
 // y las "migas de pan" (BreadcrumbList) que Google muestra en los resultados.
+import { fold } from "@/lib/text"
 import { SITE_URL } from "@/lib/site"
 
 const MAX_DESCRIPTION = 160
@@ -17,7 +18,6 @@ export function pageTitle(name: string | null | undefined): string {
 
 // Google corta el título más o menos ahí.
 const MAX_TITLE = 60
-const fold = (text: string) => text.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase()
 
 // "Camping Santa Teresa — Rocha | Rumbo", "Cerro Arequita — Trekking en
 // Lavalleja | Rumbo": lo que la gente busca ("camping en Rocha") queda en el

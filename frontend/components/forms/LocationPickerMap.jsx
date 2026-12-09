@@ -1,6 +1,7 @@
 "use client"
 import { useEffect } from "react"
-import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from "react-leaflet"
+import { MapContainer, Marker, useMapEvents, useMap } from "react-leaflet"
+import OsmTiles from "@/components/maps/OsmTiles"
 import "leaflet/dist/leaflet.css"
 import L from "leaflet"
 
@@ -39,10 +40,7 @@ export default function LocationPickerMap({ lat, lng, onSelect, flyTrigger }) {
       style={{ height: "100%", width: "100%" }}
       scrollWheelZoom
     >
-      <TileLayer
-        url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-      />
+      <OsmTiles />
       <ClickHandler onSelect={onSelect} />
       <FlyTo lat={lat} lng={lng} trigger={flyTrigger} />
       {hasCoords && (
