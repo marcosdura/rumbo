@@ -364,7 +364,7 @@ piden sesión o admin) y lectura del código.
       next 16.5.1, next-cloudinary 7.1.1, pyasn1 0.6.5 y las de desarrollo con `npm audit fix`: `npm audit` y `pip-audit` sin avisos.
       → `83a6b31`
 - [x] **[Alta] Sin monitoreo de errores** — un error en producción solo se sabe si alguien avisa. Y los `log.info` del backend no se ven: no hay `logging.basicConfig` (Python muestra solo WARNING para arriba), así que no se sabe si la limpieza de Cloudinary anda.
-      Sentry en el backend (`observability.py`) y en Next (`instrumentation*.ts`), solo si están `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN`, sin datos personales y solo errores. Los logs INFO se ven. Falta crear la cuenta de Sentry y cargar las dos variables (Railway y Vercel).
+      Los logs INFO del backend se ven (`observability.py`). Sentry se agregó y se sacó después: se decidió no usarlo; los errores se ven en los logs de Railway y Vercel.
       → `83a6b31`, `44b241c`
 - [x] **[Alta] Las páginas del servidor esperan al backend sin límite** — `lib/api.ts` no pone tiempo máximo: si Railway se cuelga, la página queda colgada hasta que Vercel la corta.
       En el servidor, cada pedido corta a los 10 s (`SERVER_TIMEOUT_MS`) y la página muestra su error; en el navegador no cambia.

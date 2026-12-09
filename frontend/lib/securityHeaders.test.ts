@@ -40,15 +40,6 @@ describe("cabeceras de seguridad", () => {
   })
 })
 
-describe("Monitoreo de errores (Sentry)", () => {
-  it("con DSN, los errores pueden ir a su servidor; sin DSN, no", () => {
-    const withDsn = contentSecurityPolicy("https://api.x.com", false, "https://abc123@o42.ingest.us.sentry.io/7")
-    expect(directive(withDsn, "connect-src")).toContain("https://o42.ingest.us.sentry.io")
-    expect(directive(withDsn, "connect-src").join(" ")).not.toContain("abc123")
-    expect(directive(contentSecurityPolicy("https://api.x.com"), "connect-src").join(" ")).not.toContain("sentry")
-  })
-})
-
 describe("Imágenes del blog", () => {
   it("se pueden ver las miniaturas de YouTube, sin permitir incrustar videos", () => {
     const csp = contentSecurityPolicy("https://api.rumbo.app")

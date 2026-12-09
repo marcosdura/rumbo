@@ -27,11 +27,8 @@ function origin(url: string | undefined): string | null {
   }
 }
 
-// sentryDsn: con monitoreo de errores (instrumentation-client.ts), el
-// navegador manda los errores al servidor de Sentry del DSN.
-export function contentSecurityPolicy(apiUrl: string | undefined, dev = false, sentryDsn?: string): string {
+export function contentSecurityPolicy(apiUrl: string | undefined, dev = false): string {
   const api = origin(apiUrl)
-  const sentry = origin(sentryDsn)
   const directives: Record<string, string[]> = {
     "default-src": ["'self'"],
     // En desarrollo, Next usa eval para recargar en caliente.
@@ -46,7 +43,7 @@ export function contentSecurityPolicy(apiUrl: string | undefined, dev = false, s
       ...ANALYTICS,
     ],
     "font-src": ["'self'", "data:"],
-    "connect-src": ["'self'", ...(api ? [api] : []), ...CLOUDINARY, ...ANALYTICS, ...(sentry ? [sentry] : []), ...(dev ? ["ws:"] : [])],
+    "connect-src": ["'self'", ...(api ? [api] : []), ...CLOUDINARY, ...ANALYTICS, ...(dev ? ["ws:"] : [])],
     "worker-src": ["'self'", "blob:"],
     "frame-src": ["'self'"],
     "frame-ancestors": ["'none'"],
@@ -57,9 +54,9 @@ export function contentSecurityPolicy(apiUrl: string | undefined, dev = false, s
   return Object.entries(directives).map(([k, v]) => `${k} ${v.join(" ")}`).join("; ")
 }
 
-export function securityHeaders(apiUrl: string | undefined, dev = false, sentryDsn?: string): { key: string; value: string }[] {
+export function securityHeaders(apiUrl: string | undefined, dev = false): { key: string; value: string }[] {
   return [
-    { key: "Content-Security-Policy", value: contentSecurityPolicy(apiUrl, dev, sentryDsn) },
+    { key: "Content-Security-Policy", value: contentSecurityPolicy(apiUrl, dev) },
     // Lo mismo que frame-ancestors, para navegadores viejos.
     { key: "X-Frame-Options", value: "DENY" },
     { key: "X-Content-Type-Options", value: "nosniff" },

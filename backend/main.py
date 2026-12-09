@@ -15,7 +15,7 @@ import uploads
 import observability
 import cloudinary_config  # noqa: F401  (configura Cloudinary al arrancar)
 
-# Logs y errores (Sentry si está SENTRY_DSN): antes que nada.
+# Los logs (nivel INFO): antes que nada.
 observability.setup()
 
 # El esquema lo manejan las migraciones de Alembic (backend/alembic/), no
