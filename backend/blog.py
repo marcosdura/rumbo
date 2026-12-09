@@ -331,6 +331,24 @@ def spot_ids(post) -> list[int]:
     return list(dict.fromkeys(ids))
 
 
+def image_ids(post) -> set[str]:
+    """Las fotos de Cloudinary que usa la nota: tapa, fotos, galerías,
+    portadas de videos y fotos de los puntos del mapa (para no borrarlas en
+    la limpieza de huérfanas, blog_cleanup.py)."""
+    ids = {post.cover_image} if post.cover_image else set()
+    for b in post.blocks or []:
+        if b.get("type") == "image" and b.get("image"):
+            ids.add(b["image"])
+        elif b.get("type") == "gallery":
+            ids.update(i["image"] for i in b.get("images", []) if i.get("image"))
+        elif b.get("type") == "video" and b.get("cover"):
+            ids.add(b["cover"])
+    for p in (post.map or {}).get("points", []):
+        if p.get("image"):
+            ids.add(p["image"])
+    return ids
+
+
 def reading_minutes(post) -> int:
     words = 0
     for b in post.blocks:

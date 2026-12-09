@@ -10,9 +10,12 @@ Cloudinary apenas sube, se registre o no. Por eso cada firma deja un permiso
   el admin no tiene tope;
 - lo que a las ORPHAN_AFTER no quedó registrado en ningún lado se borra de
   Cloudinary (cleanup_orphans, que corre solo cada CLEANUP_EVERY: main.py).
+En la misma pasada se borran las fotos del blog que ya no usa ninguna nota
+(blog_cleanup.py).
 """
 import asyncio
 import logging
+import os
 from datetime import datetime, timedelta, timezone
 
 from fastapi import HTTPException
@@ -114,9 +117,30 @@ def run_cleanup() -> dict | None:
         db.close()
 
 
+def run_blog_cleanup() -> dict | None:
+    """Las fotos del blog que ya no usa ninguna nota (blog_cleanup.py). Aparte
+    de las de los lugares: si una falla, la otra sigue. Sin credenciales de
+    Cloudinary (local, tests) no hace nada."""
+    if not (os.getenv("CLOUDINARY_API_KEY") and os.getenv("CLOUDINARY_API_SECRET")):
+        return None
+    import blog_cleanup
+    db = SessionLocal()
+    try:
+        result = blog_cleanup.cleanup_blog_orphans(db)
+        if result["destroyed"]:
+            log.info("Fotos del blog sin usar borradas de Cloudinary: %s", result)
+        return result
+    except Exception:
+        log.exception("No se pudo limpiar las fotos del blog")
+        return None
+    finally:
+        db.close()
+
+
 async def cleanup_forever() -> None:
     """La limpieza periódica (la arranca main.py al levantar el servidor)."""
     await asyncio.sleep(FIRST_CLEANUP_AFTER.total_seconds())
     while True:
         await asyncio.to_thread(run_cleanup)
+        await asyncio.to_thread(run_blog_cleanup)
         await asyncio.sleep(CLEANUP_EVERY.total_seconds())
