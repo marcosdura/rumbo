@@ -3,7 +3,7 @@ import {
   CAMPING_CODEC, CLIMBING_CODEC, KAYAK_CODEC, SURF_CODEC, TREKKING_CODEC,
   filterChips, listQuery, sortOf, toSearchParams, withPanelFilters, withPractical, withSort, withoutActivity, withoutFilters,
 } from "./searchFilters"
-import { widerSearch, widerLabel } from "./searchFilters"
+import { sortOptions, widerSearch, widerLabel, withoutNear } from "./searchFilters"
 import { CAMPING_AMENITY_GROUPS } from "./camping-filters"
 import { TREKKING_FILTERS } from "./trekking-filters"
 
@@ -92,5 +92,33 @@ describe("búsqueda más amplia cuando no hay resultados", () => {
     expect(widerLabel("Escalada", 2)).toBe("Ver los 2 lugares de Escalada en todo Uruguay")
     expect(widerLabel("Surf", 1)).toBe("Ver el lugar de Surf en todo Uruguay")
     expect(widerLabel("", 5)).toBe("Ver los 5 lugares en todo Uruguay")
+  })
+})
+
+describe("Cerca de una localidad (near)", () => {
+  const near = new URLSearchParams("near=la-pedrera&activity=Surf")
+  it("ordena por distancia salvo que se elija otra cosa, y lo ofrece primero", () => {
+    expect(sortOf(near)).toBe("distance")
+    expect(sortOptions(near)[0]).toEqual({ value: "distance", label: "Más cerca" })
+    expect(new URLSearchParams(listQuery(near)).get("sort")).toBe("distance")
+    expect(withSort(near, "distance").get("sort")).toBeNull()
+    expect(withSort(near, "rating").get("sort")).toBe("rating")
+    // Sin localidad, "distance" no es una opción.
+    expect(sortOf(new URLSearchParams("sort=distance"))).toBe("recommended")
+    expect(sortOptions(new URLSearchParams()).some(o => o.value === "distance")).toBe(false)
+  })
+
+  it("queda al limpiar filtros, no es un chip, y la búsqueda más amplia la saca", () => {
+    const p = new URLSearchParams("near=la-pedrera&activity=Surf&sort=distance&pet_friendly=true")
+    expect(withoutFilters(p).get("near")).toBe("la-pedrera")
+    expect(filterChips(p).map(c => c.key)).toEqual(["pet_friendly"])
+    const wider = widerSearch(p)!
+    expect(wider.get("near")).toBeNull()
+    expect(wider.get("sort")).toBeNull()
+    expect(wider.get("activity")).toBe("Surf")
+    const without = withoutNear(p)
+    expect(without.get("near")).toBeNull()
+    expect(without.get("sort")).toBeNull()
+    expect(without.get("pet_friendly")).toBe("true")
   })
 })

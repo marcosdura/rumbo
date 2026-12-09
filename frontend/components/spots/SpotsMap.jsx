@@ -1,6 +1,6 @@
 ﻿'use client';
 
-import { MapContainer, useMap } from 'react-leaflet';
+import { Circle, CircleMarker, MapContainer, Tooltip, useMap } from 'react-leaflet';
 import OsmTiles from '@/components/maps/OsmTiles';
 import 'leaflet/dist/leaflet.css';
 import L from 'leaflet';
@@ -274,7 +274,10 @@ function ClusteredMarkers({ spots, activeSpotId, selectedSpotId, activeCategory,
   return null
 }
 
-export default function SpotsMap({ spots, highlightedSpotId, mapExpanded, activeCategory }) {
+// origin: buscando cerca de una localidad ({ name, lat, lng, radius_km }), se
+// marca en el mapa con el círculo de lo que se buscó, y entra en el encuadre.
+/** @param {{ spots: any[], highlightedSpotId?: any, mapExpanded?: boolean, activeCategory?: string, origin?: { name: string, lat: number, lng: number, radius_km?: number } | null }} props */
+export default function SpotsMap({ spots, highlightedSpotId, mapExpanded, activeCategory, origin = null }) {
   const [hoveredSpotId, setHoveredSpotId]   = useState(null)
   const [selectedSpotId, setSelectedSpotId] = useState(null)
 
@@ -284,6 +287,12 @@ export default function SpotsMap({ spots, highlightedSpotId, mapExpanded, active
   )
 
   const activeSpotId = hoveredSpotId ?? highlightedSpotId
+
+  // Lo que se encuadra: los lugares y, si hay, la localidad.
+  const fitSpots = useMemo(
+    () => (origin ? [{ id: `origin-${origin.name}`, lat: origin.lat, lng: origin.lng }, ...validSpots] : validSpots),
+    [origin, validSpots]
+  )
 
   const handleHover    = useCallback((id) => setHoveredSpotId(id), [])
   const handleLeave    = useCallback((id) => setHoveredSpotId(prev => prev === id ? null : prev), [])
@@ -378,7 +387,27 @@ export default function SpotsMap({ spots, highlightedSpotId, mapExpanded, active
         <OsmTiles />
 
         <ResizeHandler trigger={mapExpanded} />
-        {validSpots.length > 0 && <FitBounds spots={validSpots} mapExpanded={mapExpanded} />}
+        {fitSpots.length > 0 && <FitBounds spots={fitSpots} mapExpanded={mapExpanded} />}
+
+        {origin && (
+          <>
+            {origin.radius_km && (
+              <Circle
+                center={[origin.lat, origin.lng]}
+                radius={origin.radius_km * 1000}
+                interactive={false}
+                pathOptions={{ color: '#2d6a4f', weight: 1.5, dashArray: '6 6', fillColor: '#2d6a4f', fillOpacity: 0.04 }}
+              />
+            )}
+            <CircleMarker
+              center={[origin.lat, origin.lng]}
+              radius={7}
+              pathOptions={{ color: '#fff', weight: 3, fillColor: '#1b4332', fillOpacity: 1 }}
+            >
+              <Tooltip direction="top" offset={[0, -8]}>{origin.name}</Tooltip>
+            </CircleMarker>
+          </>
+        )}
 
         <ClusteredMarkers
           spots={validSpots}

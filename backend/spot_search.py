@@ -5,8 +5,9 @@ from text_search import words
 from sqlalchemy.orm import Session
 from models import SpotDB, SpotAmenity, ClimbingSector, ClimbingRoute, TrekkingDetail, Route, SurfDetail, KayakServiceDetail, GlampingDetail, SpotCategory, MotorhomeDetail, GlampingAmenity
 import models
-from sqlalchemy import func, or_, and_, case, select
+from sqlalchemy import func, or_, and_, case, select, false
 import home as home_domain
+import localities
 from typing import Optional, List
 
 
@@ -54,7 +55,9 @@ def build_spots_filter_query(
     glamping_price: Optional[List[str]] = None,
     glamping_amenity: Optional[List[str]] = None,
     motorhome_service: Optional[List[str]] = None,
-    sort: Optional[str] = "recent",  # recent | oldest | recommended | rating | name
+    # Cerca de una localidad (su slug en localities): a menos de NEAR_RADIUS_KM.
+    near: Optional[str] = None,
+    sort: Optional[str] = "recent",  # recent | oldest | recommended | rating | name | distance
 ):
     """Arma la query de /spots con todos los filtros de actividad, sin los
     joinedload/selectinload (esos los agrega cada caller aparte, según qué
@@ -65,6 +68,17 @@ def build_spots_filter_query(
 
     if department:
         query = query.filter(SpotDB.department == department)
+
+    origin = localities.find(near) if near else None
+    if near and origin is None:
+        # Una localidad que no conocemos: nada (no todo Uruguay).
+        query = query.filter(false())
+    if origin:
+        lat_min, lat_max, lng_min, lng_max = localities.box(origin)
+        query = query.filter(
+            SpotDB.lat.between(lat_min, lat_max), SpotDB.lng.between(lng_min, lng_max),
+            distance_sq(origin) <= localities.NEAR_RADIUS_KM ** 2,
+        )
 
     # Por nombre: todas las palabras, sin importar tildes ni mayúsculas.
     for word in words(q):
@@ -99,7 +113,7 @@ def build_spots_filter_query(
     if activity == "Motorhome" and motorhome_service:
         query = _motorhome_filters(query, motorhome_service)
 
-    return sort_spots(db, query, sort, services_first=activity in ("Surf", "Kayak"))
+    return sort_spots(db, query, sort, services_first=activity in ("Surf", "Kayak"), origin=origin)
 
 
 # Precio por noche del glamping (pesos), para los rangos del filtro.
@@ -299,7 +313,17 @@ def _motorhome_filters(query, motorhome_service):
     return query
 
 
-def sort_spots(db: Session, query, sort: Optional[str], services_first: bool = False):
+def distance_sq(origin):
+    """La distancia al cuadrado (km²) de cada lugar a un punto, en SQL. Plana
+    (equirectangular): a 25 km el error es de metros, y anda igual en SQLite
+    y en Postgres (solo cuentas)."""
+    k = 111.0
+    dy = (SpotDB.lat - origin["lat"]) * k
+    dx = (SpotDB.lng - origin["lng"]) * (k * math.cos(math.radians(origin["lat"])))
+    return dy * dy + dx * dx
+
+
+def sort_spots(db: Session, query, sort: Optional[str], services_first: bool = False, origin=None):
     """Ordena los lugares que dejaron los filtros. Primero se toman solo los
     ids (los filtros pueden usar DISTINCT, y Postgres no deja ordenar un
     DISTINCT por algo que no esté en el SELECT) y el orden va afuera.
@@ -310,16 +334,19 @@ def sort_spots(db: Session, query, sort: Optional[str], services_first: bool = F
       los NULL primero).
     - name: alfabético.
     - recent / oldest: por fecha de carga.
+    - distance: cerca de una localidad (origin), los más cercanos primero.
     En surf y kayak (services_first) primero van las escuelas y servicios y
     después las playas y lagunas, cada grupo con ese orden."""
     ids = query.order_by(None).with_entities(SpotDB.id.label("id")).distinct().subquery()
     base = db.query(SpotDB).filter(SpotDB.id.in_(select(ids.c.id)))
-    if services_first:
+    if services_first and not (sort == "distance" and origin):
         is_service = or_(
             select(SurfDetail.id).where(SurfDetail.spot_id == SpotDB.id).exists(),
             select(KayakServiceDetail.id).where(KayakServiceDetail.spot_id == SpotDB.id).exists(),
         )
         base = base.order_by(case((is_service, 0), else_=1))
+    if sort == "distance" and origin:
+        return base.order_by(distance_sq(origin), SpotDB.id)
     if sort == "name":
         return base.order_by(func.lower(SpotDB.name), SpotDB.id)
     if sort == "rating":

@@ -132,6 +132,8 @@ def get_spots(
     glamping_price: Optional[List[str]] = Query(default=None),
     glamping_amenity: Optional[List[str]] = Query(default=None),
     motorhome_service: Optional[List[str]] = Query(default=None),
+    # Cerca de una localidad (slug de GET /localities/suggest).
+    near: Optional[str] = Query(default=None, max_length=80),
     sort: Optional[str] = Query(default="recent"),  # recent | oldest
     limit: int = Query(default=24, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
@@ -147,7 +149,7 @@ def get_spots(
         amenity_ids=amenity_ids, price_range=price_range,
         reservation_required=reservation_required, cell_signal=cell_signal,
         glamping_price=glamping_price, glamping_amenity=glamping_amenity,
-        motorhome_service=motorhome_service, sort=sort,
+        motorhome_service=motorhome_service, near=near, sort=sort,
     )
 
     # Total antes de paginar — calculado antes de sumar los joinedload/
@@ -198,6 +200,8 @@ def get_spot_pins(
     glamping_price: Optional[List[str]] = Query(default=None),
     glamping_amenity: Optional[List[str]] = Query(default=None),
     motorhome_service: Optional[List[str]] = Query(default=None),
+    # Cerca de una localidad (slug de GET /localities/suggest).
+    near: Optional[str] = Query(default=None, max_length=80),
     sort: Optional[str] = Query(default="recent"),
 ):
     """Para el mapa de /search: los mismos filtros que GET /spots, pero sin
@@ -215,7 +219,7 @@ def get_spot_pins(
         amenity_ids=amenity_ids, price_range=price_range,
         reservation_required=reservation_required, cell_signal=cell_signal,
         glamping_price=glamping_price, glamping_amenity=glamping_amenity,
-        motorhome_service=motorhome_service, sort=sort,
+        motorhome_service=motorhome_service, near=near, sort=sort,
     )
     query = query.options(
         joinedload(SpotDB.category),

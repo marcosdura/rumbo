@@ -13,11 +13,23 @@ const PLACES = [
   { id: 1, name: "Cerro Arequita", slug: "cerro-arequita", department: "Lavalleja", category: "Escalada" },
   { id: 2, name: "Rocas de Rocha", slug: "rocas-de-rocha", department: "Rocha", category: "Escalada" },
 ]
+// Y las localidades (GET /localities/suggest y /localities/{slug}). "Rocha"
+// es también un departamento: no se repite.
+const LOCALITIES = [
+  { slug: "la-pedrera", name: "La Pedrera", department: "Rocha", kind: "village", lat: -34.59, lng: -54.13 },
+  { slug: "rocha", name: "Rocha", department: "Rocha", kind: "city", lat: -34.48, lng: -54.34 },
+]
 vi.mock("@/lib/api", () => ({
   api: {
-    get: (_url: string, { params: p }: { params: { q: string } }) => {
-      asked.push(p.q)
-      return Promise.resolve({ data: PLACES.filter(x => x.name.toLowerCase().includes(p.q)) })
+    get: (url: string, opts?: { params: { q: string } }) => {
+      if (url.startsWith("/localities/") && url !== "/localities/suggest") {
+        const loc = LOCALITIES.find(l => url === `/localities/${l.slug}`)
+        return loc ? Promise.resolve({ data: loc }) : Promise.reject(new Error("404"))
+      }
+      const q = opts!.params.q
+      if (url === "/localities/suggest") return Promise.resolve({ data: LOCALITIES.filter(x => x.name.toLowerCase().includes(q)) })
+      asked.push(q)
+      return Promise.resolve({ data: PLACES.filter(x => x.name.toLowerCase().includes(q)) })
     },
   },
 }))
@@ -34,7 +46,7 @@ afterEach(() => {
 const waitSuggestions = () => act(() => new Promise(r => setTimeout(r, 260)))
 
 const activityInput = () => screen.getByPlaceholderText("¿Qué querés hacer?") as HTMLInputElement
-const departmentInput = () => screen.getByPlaceholderText("Departamento o lugar") as HTMLInputElement
+const departmentInput = () => screen.getByPlaceholderText("Departamento, ciudad o lugar") as HTMLInputElement
 
 describe("SearchBar", () => {
   it("arranca con lo que dice la URL", () => {
@@ -133,6 +145,39 @@ describe("SearchBar", () => {
     fireEvent.change(departmentInput(), { target: { value: "arroyo" } })
     fireEvent.click(screen.getByRole("button", { name: /Buscar/ }))
     expect(pushed).toEqual(["/search?activity=&department=Rocha", "/search?activity=&department=&q=arroyo"])
+  })
+
+  it("Dónde: una localidad busca lo que hay cerca (?near=)", async () => {
+    render(<SearchBar />)
+    fireEvent.focus(departmentInput())
+    fireEvent.change(departmentInput(), { target: { value: "pedr" } })
+    await waitSuggestions()
+    expect(screen.getByText("Ciudades, pueblos y balnearios")).toBeTruthy()
+    expect(screen.getByText("Pueblo · Rocha · lugares cerca")).toBeTruthy()
+    fireEvent.mouseDown(screen.getByText("📍 La Pedrera"))
+    expect(departmentInput().value).toBe("La Pedrera")
+    fireEvent.click(screen.getByRole("button", { name: /Buscar/ }))
+    expect(pushed).toEqual(["/search?activity=&department=&near=la-pedrera"])
+  })
+
+  it("Dónde: el nombre exacto de una localidad, sin elegirla, también busca cerca", async () => {
+    render(<SearchBar />)
+    fireEvent.focus(departmentInput())
+    fireEvent.change(departmentInput(), { target: { value: "la pedrera" } })
+    await waitSuggestions()
+    fireEvent.click(screen.getByRole("button", { name: /Buscar/ }))
+    expect(pushed).toEqual(["/search?activity=&department=&near=la-pedrera"])
+  })
+
+  it("Dónde: con ?near= en la URL muestra el nombre de la localidad, y elegir otra cosa la saca", async () => {
+    params = new URLSearchParams("near=la-pedrera&activity=Surf")
+    render(<SearchBar />)
+    await act(() => new Promise(r => setTimeout(r, 0)))
+    expect(departmentInput().value).toBe("La Pedrera")
+    fireEvent.focus(departmentInput())
+    fireEvent.change(departmentInput(), { target: { value: "rocha" } })
+    fireEvent.click(screen.getByRole("button", { name: /Buscar/ }))
+    expect(pushed).toEqual(["/search?activity=Surf&department=Rocha"])
   })
 
   it("Dónde: arranca con el texto buscado de la URL", () => {

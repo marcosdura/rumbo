@@ -31,6 +31,9 @@ vi.mock("../../lib/api", () => ({
   api: {
     get: (url: string) => {
       if (url.startsWith("/spots/pins")) return Promise.resolve({ data: [] })
+      if (url === "/localities/la-pedrera") {
+        return Promise.resolve({ data: { slug: "la-pedrera", name: "La Pedrera", department: "Rocha", kind: "village", lat: -34.59, lng: -54.13, radius_km: 25 } })
+      }
       listRequests.push(url)
       if (failList) return Promise.reject(new Error("Falló la búsqueda"))
       const wide = !url.includes("department=") && !url.includes("q=")
@@ -56,6 +59,21 @@ const flush = () => act(() => Promise.resolve())
 const lastReplace = () => new URLSearchParams(replaced.at(-1)!.split("?")[1] ?? "")
 
 describe("Búsqueda: los filtros viven en la URL", () => {
+  it("cerca de una localidad: la pide, ordena por distancia, va en el título y se puede quitar", async () => {
+    params = new URLSearchParams("activity=Surf&near=la-pedrera&sort=distance")
+    render(<SearchPage />)
+    await flush()
+    await flush()
+    expect(listRequests[0]).toContain("near=la-pedrera")
+    expect(listRequests[0]).toContain("sort=distance")
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Surf cerca de La Pedrera")
+    fireEvent.click(screen.getByRole("button", { name: "Quitar cerca de La Pedrera" }))
+    const url = lastReplace()
+    expect(url.get("near")).toBeNull()
+    expect(url.get("sort")).toBeNull()
+    expect(url.get("activity")).toBe("Surf")
+  })
+
   it("los filtros de la URL se mandan al backend y se ven como chips", async () => {
     params = new URLSearchParams("activity=Trekking&difficulty=fácil&pet_friendly=true")
     render(<SearchPage />)

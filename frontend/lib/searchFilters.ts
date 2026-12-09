@@ -160,9 +160,22 @@ export const SORT_OPTIONS = [
 
 export const DEFAULT_SORT = "recommended"
 
+// Cerca de una localidad (?near=la-pedrera) se puede ordenar por distancia,
+// y es lo que viene elegido.
+const DISTANCE_SORT = { value: "distance", label: "Más cerca" } as const
+type SortOption = { readonly value: string; readonly label: string }
+
+export function sortOptions(p: URLSearchParams): readonly SortOption[] {
+  return p.get("near") ? [DISTANCE_SORT, ...SORT_OPTIONS] : SORT_OPTIONS
+}
+
+function defaultSort(p: URLSearchParams): string {
+  return p.get("near") ? DISTANCE_SORT.value : DEFAULT_SORT
+}
+
 export function sortOf(p: URLSearchParams): string {
   const sort = p.get("sort")
-  return SORT_OPTIONS.some(o => o.value === sort) ? sort! : DEFAULT_SORT
+  return sortOptions(p).some(o => o.value === sort) ? sort! : defaultSort(p)
 }
 
 // Cuántos lugares trae cada tanda de la búsqueda.
@@ -182,10 +195,13 @@ export function listQuery(p: URLSearchParams, offset = 0): string {
 // Una búsqueda sin resultados, más amplia: sin departamento ni nombre (la
 // actividad y el orden quedan). null si no hay nada que sacar.
 export function widerSearch(p: URLSearchParams): URLSearchParams | null {
-  if (!p.get("department") && !p.get("q")) return null
+  if (!p.get("department") && !p.get("q") && !p.get("near")) return null
   const params = new URLSearchParams(p)
   params.delete("department")
   params.delete("q")
+  params.delete("near")
+  // "Más cerca" ya no tiene de qué.
+  if (params.get("sort") === DISTANCE_SORT.value) params.delete("sort")
   return params
 }
 
@@ -206,8 +222,9 @@ export function toSearchParams(obj: Record<string, string | string[] | undefined
 
 // ─── Cambios a la URL ────────────────────────────────────────────────────
 
-// q: el texto buscado en los nombres (campo "Dónde" del buscador).
-const BASE_KEYS = ["activity", "department", "q", "sort", ...PRACTICAL_FILTERS.map(f => f.param)]
+// q: el texto buscado en los nombres (campo "Dónde" del buscador); near: la
+// localidad elegida ahí.
+const BASE_KEYS = ["activity", "department", "q", "near", "sort", ...PRACTICAL_FILTERS.map(f => f.param)]
 
 // Reemplaza los filtros del panel de la actividad por los nuevos.
 export function withPanelFilters<A extends FilterActivity>(p: URLSearchParams, activity: A, state: Parameters<typeof CODECS[A]["toParams"]>[0]): URLSearchParams {
@@ -228,14 +245,14 @@ export function withPractical(p: URLSearchParams, param: string, on: boolean): U
 export function withSort(p: URLSearchParams, sort: string): URLSearchParams {
   const next = new URLSearchParams(p)
   next.delete("sort")
-  if (sort !== DEFAULT_SORT) next.set("sort", sort)
+  if (sort !== defaultSort(p)) next.set("sort", sort)
   return next
 }
 
 // Sin los filtros (quedan actividad, departamento, texto y orden).
 export function withoutFilters(p: URLSearchParams): URLSearchParams {
   const next = new URLSearchParams()
-  for (const key of ["activity", "department", "q", "sort"]) {
+  for (const key of ["activity", "department", "q", "near", "sort"]) {
     const v = p.get(key)
     if (v) next.set(key, v)
   }
@@ -246,6 +263,14 @@ export function withoutFilters(p: URLSearchParams): URLSearchParams {
 export function withoutActivity(p: URLSearchParams): URLSearchParams {
   const next = new URLSearchParams()
   for (const [k, v] of p) if (k !== "activity" && BASE_KEYS.includes(k)) next.append(k, v)
+  return next
+}
+
+// Sin la localidad (y sin "Más cerca", que ya no tiene de qué).
+export function withoutNear(p: URLSearchParams): URLSearchParams {
+  const next = new URLSearchParams(p)
+  next.delete("near")
+  if (next.get("sort") === DISTANCE_SORT.value) next.delete("sort")
   return next
 }
 
@@ -294,7 +319,7 @@ export type FilterChip = { key: string; value: string; label: string }
 export function filterChips(p: URLSearchParams): FilterChip[] {
   const chips: FilterChip[] = []
   for (const [key, value] of p) {
-    if (key === "activity" || key === "department" || key === "q" || key === "sort") continue
+    if (key === "activity" || key === "department" || key === "q" || key === "near" || key === "sort") continue
     const practical = PRACTICAL_FILTERS.find(f => f.param === key && f.value === value)
     const label = practical?.label ?? LABELS[key]?.[value] ?? (value === "true" ? FLAG_LABELS[key] : undefined)
     if (label) chips.push({ key, value, label })

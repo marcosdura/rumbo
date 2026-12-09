@@ -20,13 +20,14 @@ import type { SurfFilterState } from "../../lib/surf-filters"
 import type { ClimbingFilterState } from "../../lib/climbing-filters"
 import type { CampingFilterState } from "../../lib/camping-filters"
 import {
-  CODECS, PRACTICAL_FILTERS, SORT_OPTIONS, filterChips, hasFilterPanel, isPracticalOn, listQuery, sortOf,
-  withPanelFilters, withPractical, withSort, withoutActivity, withoutFilters, withoutPair, widerSearch, widerLabel,
+  CODECS, PRACTICAL_FILTERS, filterChips, hasFilterPanel, isPracticalOn, listQuery, sortOf, sortOptions,
+  withPanelFilters, withPractical, withSort, withoutActivity, withoutFilters, withoutNear, withoutPair, widerSearch, widerLabel,
   type FilterActivity,
 } from "../../lib/searchFilters"
 import { trackEvent } from "../../lib/analytics"
 import { api } from "../../lib/api"
 import { categoryEmoji } from "../../lib/categories"
+import { distanceLabel, getLocality, type Locality } from "../../lib/localities"
 import type { SpotListItem } from "../../lib/types"
 import MapPanel from "@/components/maps/MapPanel"
 import "./search.css"
@@ -45,7 +46,18 @@ export default function SearchPage({ initial = null }: { initial?: InitialResult
   const department = searchParams.get("department") || ""
   // El texto buscado en los nombres (campo "Dónde").
   const q = searchParams.get("q") || ""
+  // Cerca de una localidad (?near=la-pedrera): su nombre y dónde está los
+  // pide aparte (los lugares ya vienen filtrados y ordenados por el backend).
+  const near = searchParams.get("near") || ""
   const sort = sortOf(searchParams)
+  const [nearInfo, setNearInfo] = useState<{ slug: string; locality: Locality | null } | null>(null)
+  useEffect(() => {
+    if (!near) return
+    let live = true
+    getLocality(near).then(locality => { if (live) setNearInfo({ slug: near, locality }) })
+    return () => { live = false }
+  }, [near])
+  const locality = near && nearInfo?.slug === near ? nearInfo.locality : null
   // Si el servidor ya trajo los lugares de esta URL, no se vuelven a pedir.
   const fromServer = initial !== null && initial.query === searchParams.toString()
 
@@ -148,7 +160,7 @@ export default function SearchPage({ initial = null }: { initial?: InitialResult
   }
 
   const track = (count: number | undefined) => trackEvent("search", {
-    search_term: q || activity || department || "todos",
+    search_term: q || near || activity || department || "todos",
     activity: activity || undefined,
     department: department || undefined,
     filter_count: activeFilterCount,
@@ -228,7 +240,9 @@ export default function SearchPage({ initial = null }: { initial?: InitialResult
     : activity   ? activity
     : department ? `Lugares en ${department}`
     : "Todos los lugares"
-  const title = q ? (activity || department ? `${baseTitle}: «${q}»` : `«${q}»`) : baseTitle
+  const nearName = locality?.name ?? near.replace(/-/g, " ")
+  const title = near ? `${activity || "Lugares"} cerca de ${nearName}`
+    : q ? (activity || department ? `${baseTitle}: «${q}»` : `«${q}»`) : baseTitle
 
   const canFilter = !!panelActivity
 
@@ -263,7 +277,7 @@ export default function SearchPage({ initial = null }: { initial?: InitialResult
                     {total ?? spots.length}
                   </Pill>
                 )}
-                <SortMenu label="Ordenar" value={sort} options={SORT_OPTIONS} onChange={v => go(withSort(searchParams, v))} />
+                <SortMenu label="Ordenar" value={sort} options={sortOptions(searchParams)} onChange={v => go(withSort(searchParams, v))} />
                 {canFilter && (
                   <button
                     className={`filter-trigger-btn${panelCount > 0 ? " has-filters" : ""}`}
@@ -290,7 +304,7 @@ export default function SearchPage({ initial = null }: { initial?: InitialResult
             </div>
 
             {/* Lo aplicado, cada uno con ✕ para quitarlo. */}
-            {(activity || department || q || panelChips.length > 0) && (
+            {(activity || department || q || near || panelChips.length > 0) && (
               <div className="search-chips" aria-label="Filtros aplicados">
                 {activity && (
                   <span className="search-chip">
@@ -302,6 +316,12 @@ export default function SearchPage({ initial = null }: { initial?: InitialResult
                   <span className="search-chip is-dark">
                     📍 {department}
                     <button aria-label={`Quitar ${department}`} onClick={() => go(withoutPair(searchParams, "department", department))}>✕</button>
+                  </span>
+                )}
+                {near && (
+                  <span className="search-chip is-dark">
+                    📍 Cerca de {nearName}
+                    <button aria-label={`Quitar cerca de ${nearName}`} onClick={() => go(withoutNear(searchParams))}>✕</button>
                   </span>
                 )}
                 {q && (
@@ -400,7 +420,7 @@ export default function SearchPage({ initial = null }: { initial?: InitialResult
                 }}>
                   <p style={{ fontSize: 36, marginBottom: 12, opacity: 0.2 }}>🗺️</p>
                   <p style={{ fontFamily: "var(--font-dm-sans), sans-serif", fontSize: 20, fontWeight: 700, color: "#1b1b19", marginBottom: 6 }}>
-                    {activeFilterCount > 0 ? "No hay lugares con estos filtros" : "Todavía no hay lugares acá"}
+                    {activeFilterCount > 0 ? "No hay lugares con estos filtros" : near ? `Todavía no hay lugares cerca de ${nearName}` : "Todavía no hay lugares acá"}
                   </p>
                   {activeFilterCount > 0 ? (
                     <button onClick={clearFilters} style={{
@@ -434,7 +454,10 @@ export default function SearchPage({ initial = null }: { initial?: InitialResult
                         onMouseEnter={() => setHighlightedSpotId(spot.id)}
                         onMouseLeave={() => setHighlightedSpotId(null)}
                       >
-                        <SpotCard spot={spot} isHighlighted={highlightedSpotId === spot.id} activeCategory={activity} />
+                        <SpotCard
+                          spot={spot} isHighlighted={highlightedSpotId === spot.id} activeCategory={activity}
+                          distance={locality ? distanceLabel(spot, locality) : null}
+                        />
                       </div>
                     ))}
                   </div>
@@ -495,7 +518,7 @@ export default function SearchPage({ initial = null }: { initial?: InitialResult
               </div>
             )}
 
-            <SpotsMap spots={mapSpots} highlightedSpotId={highlightedSpotId} mapExpanded={mapExpanded} activeCategory={activity} />
+            <SpotsMap spots={mapSpots} highlightedSpotId={highlightedSpotId} mapExpanded={mapExpanded} activeCategory={activity} origin={locality} />
           </div>
 
         </MapPanel>

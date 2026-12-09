@@ -60,6 +60,17 @@
   overflow: hidden;
 }
 
+/* Buscando cerca de una localidad. */
+.spot-card-distance {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary-dark);
+  margin: 0 0 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .spot-card-rating {
   font-size: 13px;
   color: var(--muted-strong);

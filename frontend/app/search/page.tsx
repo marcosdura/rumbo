@@ -3,6 +3,7 @@ import { Suspense } from "react"
 import SearchPageContent, { type InitialResults } from "./SearchPageContent"
 import LoadingScreen from "@/components/ui/LoadingScreen"
 import { api } from "@/lib/api"
+import { getLocality } from "@/lib/localities"
 import { searchMetadata } from "@/lib/places"
 import { listQuery, toSearchParams } from "@/lib/searchFilters"
 import type { SpotListItem } from "@/lib/types"
@@ -10,7 +11,10 @@ import type { SpotListItem } from "@/lib/types"
 type Props = { searchParams: Promise<Record<string, string | string[] | undefined>> }
 
 export async function generateMetadata({ searchParams }: Props): Promise<Metadata> {
-  return searchMetadata(await searchParams)
+  const params = await searchParams
+  const near = typeof params.near === "string" ? params.near : null
+  const locality = near ? await getLocality(near) : null
+  return searchMetadata(params, locality?.name ?? null)
 }
 
 // La primera tanda de lugares viene con la página (antes la pedía el

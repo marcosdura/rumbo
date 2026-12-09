@@ -129,13 +129,15 @@ export function placesJsonLd(activity: Activity | null, department: Department |
 // La búsqueda: título según el filtro (antes todas decían lo mismo) y fuera
 // de Google, que igual sigue sus links. Lo que Google tiene que encontrar son
 // las páginas /lugares/..., que muestran los lugares en el HTML.
-export function searchMetadata(params: Record<string, string | string[] | undefined>) {
+// nearName: el nombre de la localidad de ?near= (lo busca la página).
+export function searchMetadata(params: Record<string, string | string[] | undefined>, nearName: string | null = null) {
   const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v)
   const activity = ACTIVITIES.find(a => a.name === one(params.activity)) ?? null
   const department = DEPARTMENT_LIST.find(d => d.name === one(params.department)) ?? null
   const q = one(params.q)?.trim()
   return {
-    title: q ? `Buscar «${q}» | Rumbo`
+    title: nearName ? `${activity ? activity.name : "Lugares"} cerca de ${nearName} | Rumbo`
+      : q ? `Buscar «${q}» | Rumbo`
       : activity || department ? `Buscar: ${placesHeading(activity, department)} | Rumbo` : "Buscar lugares | Rumbo",
     robots: { index: false, follow: true },
   }

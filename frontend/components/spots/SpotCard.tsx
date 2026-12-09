@@ -16,13 +16,15 @@ export type SpotCardData = SpotListItem & CardSpot & {
   images?: { cloudinary_public_id: string; is_main?: boolean }[]
 }
 
-function SpotCard({ spot, isHighlighted = false, activeCategory, priority = false }: {
+function SpotCard({ spot, isHighlighted = false, activeCategory, priority = false, distance = null }: {
   spot: SpotCardData
   isHighlighted?: boolean
   // La actividad buscada: si no es la principal del lugar, la card la dice igual.
   activeCategory?: string
   // La primera fila de la home: sin lazy (se ve apenas carga).
   priority?: boolean
+  // Buscando cerca de una localidad: "a 4 km de La Pedrera".
+  distance?: string | null
 }) {
   const mainImage = spot.images?.find(img => img.is_main) ?? spot.images?.[0]
 
@@ -70,6 +72,7 @@ function SpotCard({ spot, isHighlighted = false, activeCategory, priority = fals
 
         <div className="spot-card-body">
           <p className="spot-card-name" title={spot.name}>{spot.name}</p>
+          {distance && <p className="spot-card-distance">📍 {distance}</p>}
           {/* Departamento · reseñas (antes el departamento era una pill). */}
           <p className={`spot-card-rating${rating.kind === "rating" ? "" : ` is-${rating.kind}`}`}>
             {spot.department && (

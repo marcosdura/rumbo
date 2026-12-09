@@ -4,6 +4,7 @@ import { useRouter, useSearchParams } from "next/navigation"
 import { DEPARTMENTS as departments } from "@/components/agregar-lugar/constants"
 import { api } from "@/lib/api"
 import { CATEGORY_EMOJI as ACTIVITY_EMOJI } from "@/lib/categories"
+import { getLocality, kindLabel, type Locality } from "@/lib/localities"
 import { fold as normalize } from "@/lib/text"
 import "./search-bar.css"
 
@@ -11,12 +12,16 @@ export const activities = ["Camping", "Glamping", "Escalada", "Kayak", "Trekking
 
 // Un lugar sugerido mientras se escribe en "Dónde" (GET /spots/suggest).
 type PlaceSuggestion = { id: number; name: string; slug: string; department: string | null; category: string | null }
-// Lo que se puede elegir en "Dónde": un departamento, un lugar (lleva a su
-// página) o buscar el texto escrito en los nombres.
+// Lo que se puede elegir en "Dónde": un departamento, una localidad (busca
+// lo que hay cerca: ?near=), un lugar (lleva a su página) o buscar el texto
+// escrito en los nombres.
 type WhereOption =
   | { kind: "department"; value: string }
+  | { kind: "locality"; locality: Locality }
   | { kind: "place"; place: PlaceSuggestion }
   | { kind: "text"; value: string }
+
+const HEADINGS: Partial<Record<WhereOption["kind"], string>> = { locality: "Ciudades, pueblos y balnearios", place: "Lugares" }
 
 // Desde cuántas letras se piden lugares, y cuánto se espera a que termine de
 // escribir (no un pedido por tecla).
@@ -51,6 +56,12 @@ function SearchBarFields({ onSearch, hero = false, searchParams }: SearchBarProp
   const [department, setDepartment] = useState(() => searchParams.get("department") ?? "")
   // Texto libre de "Dónde" (buscar por nombre): ?q= en la búsqueda.
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "")
+  // La localidad elegida: el slug va en la URL (?near=) y el nombre se
+  // muestra en el campo.
+  const [near, setNear] = useState<{ slug: string; name: string } | null>(() => {
+    const slug = searchParams.get("near")
+    return slug ? { slug, name: "" } : null
+  })
   const [departmentInput, setDepartmentInput] = useState(department || query)
   const [openField, setOpenField] = useState<"activity" | "department" | null>(null)
   // highlighted index in dropdown (0 = best match / first item)
@@ -65,14 +76,30 @@ function SearchBarFields({ onSearch, hero = false, searchParams }: SearchBarProp
     const a = searchParams.get("activity") ?? ""
     const d = searchParams.get("department") ?? ""
     const q = searchParams.get("q") ?? ""
+    const n = searchParams.get("near")
     setShownParams(paramsKey)
     setActivity(a)
     setActivityInput(a)
     setDepartment(d)
     setQuery(q)
-    setDepartmentInput(d || q)
+    setNear(n ? { slug: n, name: near?.slug === n ? near.name : "" } : null)
+    setDepartmentInput(d || (n && near?.slug === n ? near.name : "") || q)
     setOpenField(null)
   }
+
+  // Llegando con ?near= en la URL, el nombre de la localidad para el campo.
+  const nearSlug = near && !near.name ? near.slug : null
+  useEffect(() => {
+    if (!nearSlug) return
+    let live = true
+    getLocality(nearSlug).then(loc => {
+      if (!live || !loc) return
+      setNear(cur => (cur?.slug === nearSlug ? { slug: nearSlug, name: loc.name } : cur))
+    })
+    return () => { live = false }
+  }, [nearSlug])
+  // Lo que se ve en "Dónde" con el campo cerrado.
+  const whereValue = department || near?.name || query
 
   // Cada vez que cambia lo que se escribe o el campo abierto, se resalta la
   // primera opción de la lista filtrada.
@@ -98,22 +125,32 @@ function SearchBarFields({ onSearch, hero = false, searchParams }: SearchBarProp
   // que los pidió: si ya se escribió otra cosa, no se muestran (así no hace
   // falta vaciarlos a mano).
   const typed = normalize(departmentInput)
-  const [places, setPlaces] = useState<{ for: string; items: PlaceSuggestion[] }>({ for: "", items: [] })
+  const [places, setPlaces] = useState<{ for: string; items: PlaceSuggestion[]; localities: Locality[] }>({ for: "", items: [], localities: [] })
   const wantsPlaces = openField === "department" && typed.length >= SUGGEST_MIN
   useEffect(() => {
     if (!wantsPlaces) return
     const controller = new AbortController()
     const timer = setTimeout(() => {
-      api.get<PlaceSuggestion[]>("/spots/suggest", { params: { q: typed }, signal: controller.signal })
-        .then(({ data }) => setPlaces({ for: typed, items: Array.isArray(data) ? data : [] }))
-        .catch(() => {})  // sin sugerencias se puede buscar igual por el texto
+      // Las dos a la vez; si una falla, quedan las otras (y se puede buscar
+      // igual por el texto).
+      const list = <T,>(path: string) => api.get<T[]>(path, { params: { q: typed }, signal: controller.signal })
+        .then(({ data }) => (Array.isArray(data) ? data : []))
+        .catch(() => [] as T[])
+      Promise.all([list<PlaceSuggestion>("/spots/suggest"), list<Locality>("/localities/suggest")])
+        .then(([items, localities]) => { if (!controller.signal.aborted) setPlaces({ for: typed, items, localities }) })
     }, SUGGEST_DELAY_MS)
     return () => { clearTimeout(timer); controller.abort() }
   }, [wantsPlaces, typed])
-  const placeSuggestions = wantsPlaces && places.for === typed ? places.items : []
+  const fresh = wantsPlaces && places.for === typed
+  const placeSuggestions = fresh ? places.items : []
+  // Una localidad que se llama como un departamento (Rocha, Florida) no se
+  // repite: el departamento ya está arriba.
+  const localitySuggestions = fresh ? places.localities.filter(l => !departments.some(d => normalize(d) === normalize(l.name))) : []
   const exactDepartment = departments.find(d => normalize(d) === typed)
+  const exactLocality = localitySuggestions.find(l => normalize(l.name) === typed)
   const whereOptions: WhereOption[] = [
     ...filteredDepartments.map(d => ({ kind: "department" as const, value: d })),
+    ...localitySuggestions.map(locality => ({ kind: "locality" as const, locality })),
     ...placeSuggestions.map(place => ({ kind: "place" as const, place })),
     ...(typed.length >= SUGGEST_MIN && !exactDepartment ? [{ kind: "text" as const, value: departmentInput.trim() }] : []),
   ]
@@ -121,15 +158,19 @@ function SearchBarFields({ onSearch, hero = false, searchParams }: SearchBarProp
   const handleSearch = () => {
     // Lo escrito en "Dónde" sin elegir de la lista: un departamento si es
     // uno, si no se busca ese texto en los nombres.
+    // Si es el nombre de una localidad, lo que hay cerca.
     let dept = department
     let q = query
-    if (openField === "department" && typed !== normalize(department || query)) {
+    let nearSlug = near?.slug ?? ""
+    if (openField === "department" && typed !== normalize(whereValue)) {
       dept = exactDepartment ?? ""
-      q = exactDepartment ? "" : departmentInput.trim()
+      nearSlug = !exactDepartment && exactLocality ? exactLocality.slug : ""
+      q = exactDepartment || exactLocality ? "" : departmentInput.trim()
     }
     setOpenField(null)
     onSearch?.()
     const params = new URLSearchParams({ activity, department: dept })
+    if (nearSlug) params.set("near", nearSlug)
     if (q) params.set("q", q)
     router.push(`/search?${params.toString()}`)
   }
@@ -149,7 +190,7 @@ function SearchBarFields({ onSearch, hero = false, searchParams }: SearchBarProp
 
   const openDepartment = () => {
     if (openField === "department") return
-    setDepartmentInput(department || query)
+    setDepartmentInput(whereValue)
     setOpenField("department")
     setTimeout(() => {
       departmentInputRef.current?.focus()
@@ -181,8 +222,17 @@ function SearchBarFields({ onSearch, hero = false, searchParams }: SearchBarProp
       router.push(`/spots/${option.place.slug}`)
       return
     }
+    if (option.kind === "locality") {
+      setDepartment("")
+      setQuery("")
+      setNear({ slug: option.locality.slug, name: option.locality.name })
+      setDepartmentInput(option.locality.name)
+      setOpenField(null)
+      return
+    }
     setDepartment(option.kind === "department" ? option.value : "")
     setQuery(option.kind === "text" ? option.value : "")
+    setNear(null)
     setDepartmentInput(option.value)
     setOpenField(null)
   }
@@ -192,6 +242,7 @@ function SearchBarFields({ onSearch, hero = false, searchParams }: SearchBarProp
     e.stopPropagation()
     setDepartment("")
     setQuery("")
+    setNear(null)
     setDepartmentInput("")
     if (openField === "department") departmentInputRef.current?.focus()
   }
@@ -298,14 +349,14 @@ function SearchBarFields({ onSearch, hero = false, searchParams }: SearchBarProp
             <input
               ref={departmentInputRef}
               className="search-field-input"
-              placeholder="Departamento o lugar"
+              placeholder="Departamento, ciudad o lugar"
               aria-label="Dónde"
-              value={openField === "department" ? departmentInput : (department || query)}
+              value={openField === "department" ? departmentInput : whereValue}
               onChange={(e) => setDepartmentInput(e.target.value)}
               onFocus={openDepartment}
               onKeyDown={handleKeyDown}
             />
-            {(openField === "department" ? departmentInput : (department || query)) && (
+            {(openField === "department" ? departmentInput : whereValue) && (
               <button type="button" className="clear-btn" aria-label="Borrar dónde" onMouseDown={clearDepartment} onClick={e => e.stopPropagation()}>✕</button>
             )}
           </div>
@@ -315,11 +366,13 @@ function SearchBarFields({ onSearch, hero = false, searchParams }: SearchBarProp
               <div className="search-dropdown-content">
                 {whereOptions.length > 0 ? (
                   whereOptions.map((option, i) => {
-                    const first = option.kind !== "department" && (i === 0 || whereOptions[i - 1].kind === "department")
+                    const heading = HEADINGS[option.kind]
+                    const first = heading && (i === 0 || whereOptions[i - 1].kind !== option.kind)
                     const className = `search-dropdown-item${i === highlightedIndex ? " highlighted" : ""}${option.kind === "department" && department === option.value ? " selected" : ""}`
+                    const key = option.kind === "place" ? `p${option.place.id}` : option.kind === "locality" ? `l-${option.locality.slug}` : `${option.kind}-${option.value}`
                     return (
-                      <div key={option.kind === "place" ? `p${option.place.id}` : `${option.kind}-${option.value}`}>
-                        {first && option.kind === "place" && <div className="search-dropdown-heading">Lugares</div>}
+                      <div key={key}>
+                        {first && <div className="search-dropdown-heading">{heading}</div>}
                         <div
                           className={className}
                           onMouseEnter={() => setHighlightedIndex(i)}
@@ -330,6 +383,14 @@ function SearchBarFields({ onSearch, hero = false, searchParams }: SearchBarProp
                               {department === option.value && <span style={{ fontSize: 10, color: "var(--primary)" }}>●</span>}
                               {option.value}
                             </>
+                          )}
+                          {option.kind === "locality" && (
+                            <span className="search-dropdown-place">
+                              <span>📍 {option.locality.name}</span>
+                              <span className="search-dropdown-sub">
+                                {kindLabel(option.locality.kind)} · {option.locality.department} · lugares cerca
+                              </span>
+                            </span>
                           )}
                           {option.kind === "place" && (
                             <span className="search-dropdown-place">
@@ -346,7 +407,7 @@ function SearchBarFields({ onSearch, hero = false, searchParams }: SearchBarProp
                   })
                 ) : (
                   <div className="search-dropdown-empty">
-                    Escribí un departamento o el nombre de un lugar
+                    Escribí un departamento, una ciudad o el nombre de un lugar
                   </div>
                 )}
               </div>
