@@ -398,28 +398,28 @@ piden sesión o admin) y lectura del código.
 
 - [x] **Emoji por categoría en tres lugares** — `lib/categories.ts`, `SpotCard` y `SpotsMap`.
       Uno solo: `lib/categories.ts` (también el de `SearchBar`, que tenía el suyo). SpotsMap tenía además categorías que Rumbo no usa (Senderismo, MTB, Pesca...).
-      → este commit
+      → `1b6e6b6`
 - [x] **`escapeHtml` dos veces** — `SpotsMap` y `BlogMap`.
       `lib/text.ts`.
-      → este commit
+      → `1b6e6b6`
 - [x] **Normalizar texto (sin tildes, minúsculas) en seis archivos.**
       `fold` y `stripAccents` en `lib/text.ts`.
-      → este commit
+      → `1b6e6b6`
 - [x] **La capa de OpenStreetMap (URL y atribución) en siete mapas.**
       `components/maps/OsmTiles.tsx`.
-      → este commit
+      → `1b6e6b6`
 - [x] **Los departamentos en dos listas del frontend** — `agregar-lugar/constants` y `SearchBar`.
       `SearchBar` usa la de `agregar-lugar/constants`.
-      → este commit
+      → `1b6e6b6`
 - [x] **El estilo de botón de las dos pestañas de importar.**
       `actionButton` en `lib/theme.ts`.
-      → este commit
+      → `1b6e6b6`
 - [x] **`cloudinary.config` en tres lugares** — `spot_admin`, `spot_owner` y `cloudinary_config.py` (este último no lo importa nadie).
       Solo en `cloudinary_config.py`, que carga `main.py`; sin los imports que sobraban.
-      → este commit
+      → `1b6e6b6`
 - [x] **[Baja] `safeHref` del blog deja pasar `/\otro-sitio.com`** — el navegador lo toma como `//otro-sitio.com`. Lo escribe solo el admin, pero es una línea.
       Rechaza la barra invertida en un link interno.
-      → este commit
+      → `1b6e6b6`
 
 ## 22 — El blog frente al nicho
 
