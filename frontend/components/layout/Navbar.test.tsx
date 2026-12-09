@@ -101,7 +101,7 @@ describe("Navbar", () => {
     session = null
     render(<Navbar />)
     // jsdom no aplica las media queries: esto es la vista de PC.
-    expect(screen.queryByRole("button", { name: "Buscar" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "Buscar", hidden: true })).toBeNull()
   })
 
   it("en la home regenerada por Vercel (ruta '/index') se oculta igual sobre el hero (antes: dos barras)", () => {
@@ -133,5 +133,23 @@ describe("Navbar: hover de los botones", () => {
     const hover = (sel: string) => src.match(new RegExp(`${sel.replace(".", "\\.")}:hover \\{([^}]*)\\}`))?.[1].trim()
     expect(hover(".icon-btn")).toBeTruthy()
     expect(hover(".signin-nav-btn")).toBe(hover(".icon-btn"))
+  })
+})
+
+describe("En el inicio del blog", () => {
+  it("en lugar del buscador de lugares, un link para volver a Rumbo (y sin la lupa)", () => {
+    pathname = "/blog"
+    const { container } = render(<Navbar />)
+    expect(screen.getByRole("link", { name: /Explorá Rumbo/ }).getAttribute("href")).toBe("/")
+    expect(container.querySelector('button[aria-label="Buscar"]')).toBeNull()
+    pathname = "/spots"
+  })
+
+  it("en una nota del blog, el buscador sigue", () => {
+    pathname = "/blog/una-nota"
+    const { container } = render(<Navbar />)
+    expect(screen.queryByRole("link", { name: /Explorá Rumbo/ })).toBeNull()
+    expect(container.querySelector('button[aria-label="Buscar"]')).not.toBeNull()
+    pathname = "/spots"
   })
 })

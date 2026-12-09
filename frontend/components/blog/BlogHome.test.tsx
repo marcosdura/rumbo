@@ -90,3 +90,10 @@ describe("Con muchas notas", () => {
     expect(titles()).toHaveLength(8)
   })
 })
+
+describe("Volver a Rumbo", () => {
+  it("la portada invita a buscar lugares en Rumbo", () => {
+    render(<BlogHome posts={posts} />)
+    expect(screen.getByRole("link", { name: "Explorá Rumbo →" }).getAttribute("href")).toBe("/")
+  })
+})

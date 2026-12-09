@@ -32,6 +32,8 @@ body:has(.blog-hero) .navbar-root { border-bottom-color: transparent; }
 .blog-hero-search .blog-search-input { width: 100%; box-sizing: border-box; border: none; padding: 14px 18px; border-radius: 999px; box-shadow: 0 8px 24px rgba(0,0,0,0.15); font: inherit; font-size: 15px; background: #fff; color: #1b1b19; }
 .blog-hero-search .blog-search-input:focus { outline: 3px solid rgba(183, 228, 199, 0.7); }
 .blog-hero-stats { margin: 12px 0 0; font-size: 13px; color: #b7e4c7; font-weight: 600; }
+.blog-hero-rumbo { margin: 14px 0 0; font-size: 14px; color: #d8f3dc; }
+.blog-hero-rumbo a { color: #fff; font-weight: 700; text-underline-offset: 3px; }
 .blog-home .blog-page { padding-top: 28px; }
 
 /* El subtítulo con el puntito verde (como "Explorar" en /lugares o

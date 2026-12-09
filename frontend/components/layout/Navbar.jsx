@@ -4,6 +4,7 @@ import { useState, useEffect } from "react"
 import { usePath } from "@/lib/usePath"
 import SearchBar from "@/components/spots/SearchBar"
 import NavBarContent from "@/components/layout/NavBarContent"
+import Link from "next/link"
 
 // La barra fija de todas las páginas: NavBarContent (la misma que el hero de
 // la home) más el buscador. En la home arranca oculta y aparece cuando el
@@ -14,6 +15,9 @@ function Navbar() {
   const [heroGone,   setHeroGone]   = useState(false)
   const pathname = usePath()
   const isHome = pathname === "/"
+  // En el inicio del blog no va el buscador de lugares: en su lugar, un
+  // link para volver a Rumbo a buscarlos.
+  const isBlogHome = pathname === "/blog"
 
   // Al cambiar de página: se cierran el menú y la búsqueda, y en la home el
   // Navbar arranca oculto hasta que el observer diga que el hero ya pasó.
@@ -72,6 +76,14 @@ function Navbar() {
           left: 50%;
           transform: translateX(-50%);
         }
+        /* En el inicio del blog, en lugar del buscador: volver a Rumbo. */
+        .navbar-rumbo-link {
+          display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; border-radius: 999px;
+          background: rgba(255,255,255,0.14); border: 1px solid rgba(255,255,255,0.28); color: #fff;
+          font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap;
+          transition: background 0.2s;
+        }
+        .navbar-rumbo-link:hover { background: rgba(255,255,255,0.26); }
 
         /* Ícono SVG del botón de búsqueda */
         .search-svg {
@@ -139,10 +151,12 @@ function Navbar() {
         pathname={pathname}
         center={
           <div className="navbar-center">
-            <SearchBar compact />
+            {isBlogHome
+              ? <Link href="/" className="navbar-rumbo-link">🧭 ¿Buscás lugares? Explorá Rumbo →</Link>
+              : <SearchBar compact />}
           </div>
         }
-        beforeActions={
+        beforeActions={isBlogHome ? null : (
           /* Lupa — solo mobile */
           <button
             className={`icon-btn navbar-search-btn ${searchOpen ? "is-active" : ""}`}
@@ -157,15 +171,17 @@ function Navbar() {
               <circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
             </svg>
           </button>
-        }
+        )}
       />
 
       {searchOpen && <div className="overlay" onClick={() => setSearchOpen(false)} />}
 
       {/* Search dropdown (mobile) */}
-      <div className={`navbar-search-dropdown ${searchOpen ? "is-open" : "is-closed"}`}>
-        <SearchBar onSearch={() => setSearchOpen(false)} />
-      </div>
+      {!isBlogHome && (
+        <div className={`navbar-search-dropdown ${searchOpen ? "is-open" : "is-closed"}`}>
+          <SearchBar onSearch={() => setSearchOpen(false)} />
+        </div>
+      )}
     </nav>
   )
 }

@@ -11,6 +11,7 @@
 // queda en el link (/blog?categoria=rutas) para compartirla desde Instagram;
 // la primera la lee la página en el servidor, así Google y quien entra ven
 // las notas sin esperar.
+import Link from "next/link"
 import { useState } from "react"
 import {
   BLOG_CATEGORIES, DIFFICULTIES, filterOptions, filterPosts, regionCounts, splitFeatured,
@@ -83,6 +84,10 @@ export default function BlogHome({ posts, initialCategory = null }: { posts: Blo
               {regions.length > 0 && <> · {regions.length} {regions.length === 1 ? "zona" : "zonas"}</>}
             </p>
           )}
+          {/* El buscador de lugares no está en esta página: para volver a Rumbo. */}
+          <p className="blog-hero-rumbo">
+            ¿Buscás lugares para acampar, caminar o remar? <Link href="/">Explorá Rumbo →</Link>
+          </p>
         </div>
       </header>
 
