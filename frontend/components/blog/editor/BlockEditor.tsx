@@ -3,7 +3,7 @@
 // La pestaña "Contenido" del editor: los bloques de la nota, uno abajo del
 // otro, cada uno con sus campos. Se mueven con ↑ ↓ y "+" agrega uno debajo.
 import { useState } from "react"
-import { POINT_TYPES, isSpotPoint, type BlogBlock } from "@/lib/blog"
+import { INFO_FIELDS, POINT_TYPES, isSpotPoint, type BlogBlock } from "@/lib/blog"
 import { BLOCK_TYPES, move, newBlock, type Draft, type DraftBlock, type SpotLabel } from "@/lib/blogEditor"
 import BlogImage from "../BlogImage"
 import ImageField from "./ImageField"
@@ -238,7 +238,44 @@ function BlockFields({ block, draft, spots, addSpot, set }: {
             {!draft.tracks.some(t => t.id === block.track) && <option value="">Elegí un recorrido…</option>}
             {draft.tracks.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
           </select>
-          <small className="be-hint">Una tarjeta con la distancia, el desnivel y «Descargar GPX».</small>
+          <small className="be-hint">Una tarjeta con la distancia, el desnivel, el perfil de altura y «Descargar GPX».</small>
+        </>
+      )
+    case "info":
+      return (
+        <>
+          <small className="be-hint">Lo práctico para ir. Lo que quede vacío no se muestra.</small>
+          {INFO_FIELDS.map(f => (
+            <label key={f.field} className="be-field">
+              <span>{f.emoji} {f.label}</span>
+              <textarea className="be-input be-textarea" rows={2} maxLength={600} value={block[f.field] ?? ""}
+                aria-label={f.label} onChange={e => set({ [f.field]: e.target.value } as Partial<BlogBlock>)} />
+            </label>
+          ))}
+        </>
+      )
+    case "faq":
+      return (
+        <>
+          <small className="be-hint">Google puede mostrarlas en sus resultados. Una pregunta y su respuesta por fila.</small>
+          {block.items.map((it, j) => (
+            <div key={j} className="be-faq-item">
+              <div className="be-inline">
+                <input className="be-input" value={it.q} maxLength={200} placeholder="¿Hay que reservar el refugio?" aria-label={`Pregunta ${j + 1}`}
+                  onChange={e => set({ items: block.items.map((x, k) => (k === j ? { ...x, q: e.target.value } : x)) })} />
+                <div className="be-row-actions">
+                  <button type="button" className="be-icon" aria-label={`Subir pregunta ${j + 1}`} disabled={j === 0} onClick={() => set({ items: move(block.items, j, -1) })}>↑</button>
+                  <button type="button" className="be-icon is-danger" aria-label={`Sacar pregunta ${j + 1}`} disabled={block.items.length === 1}
+                    onClick={() => set({ items: block.items.filter((_, k) => k !== j) })}>✕</button>
+                </div>
+              </div>
+              <textarea className="be-input be-textarea" rows={2} maxLength={1500} value={it.a} placeholder="La respuesta…" aria-label={`Respuesta ${j + 1}`}
+                onChange={e => set({ items: block.items.map((x, k) => (k === j ? { ...x, a: e.target.value } : x)) })} />
+            </div>
+          ))}
+          {block.items.length < 20 && (
+            <button type="button" className="be-btn" onClick={() => set({ items: [...block.items, { q: "", a: "" }] })}>+ Otra pregunta</button>
+          )}
         </>
       )
   }

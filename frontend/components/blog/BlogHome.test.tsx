@@ -46,3 +46,28 @@ describe("Inicio del blog", () => {
     expect(screen.getByRole("link", { name: "Instagram" })).toBeTruthy()
   })
 })
+
+describe("Con muchas notas", () => {
+  const many = Array.from({ length: 16 }, (_, i) => ({
+    ...card(`n${i}`, "rutas"), title: i === 3 ? "Cerro Arequita" : `Nota n${i}`,
+    region: i % 2 ? "Rocha" : "Lavalleja",
+  }))
+
+  it("buscar filtra sin tildes y avisa si no hay nada", () => {
+    render(<BlogHome posts={many} />)
+    fireEvent.change(screen.getByRole("searchbox", { name: "Buscar en el blog" }), { target: { value: "aréquita" } })
+    expect(titles()).toEqual(["Cerro Arequita"])
+    fireEvent.change(screen.getByRole("searchbox", { name: "Buscar en el blog" }), { target: { value: "zzz" } })
+    expect(screen.getByText(/No hay notas con eso/)).toBeTruthy()
+  })
+
+  it("por zona, y de a 12 con «Ver más»", () => {
+    render(<BlogHome posts={many} />)
+    // La destacada + 12.
+    expect(titles()).toHaveLength(13)
+    fireEvent.click(screen.getByRole("button", { name: "Ver más notas (3)" }))
+    expect(titles()).toHaveLength(16)
+    fireEvent.change(screen.getByRole("combobox", { name: "Zona" }), { target: { value: "Rocha" } })
+    expect(titles()).toHaveLength(8)
+  })
+})

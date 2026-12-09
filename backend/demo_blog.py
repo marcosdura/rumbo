@@ -37,6 +37,8 @@ POSTS = [
         "region": "Bariloche, Argentina",
         "status": "published",
         "featured": True,
+        "author": "Equipo Rumbo",
+        "facts": {"difficulty": "moderada", "duration": "2 días", "route_type": "travesia", "season": "Noviembre a abril"},
         "map": {
             "points": [
                 {"id": "base", "name": "Base Cerro Catedral", "type": "estacionamiento", "lat": BASE_CATEDRAL[0], "lng": BASE_CATEDRAL[1],
@@ -72,6 +74,15 @@ POSTS = [
             {"type": "checklist", "title": "Qué llevar", "items": [
                 "Bolsa de dormir (-5 °C de confort)", "Campera rompevientos", "Frontal con pilas de repuesto",
                 "Filtro o pastillas para el agua", "Bastones", "Efectivo para el refugio",
+            ]},
+            {"type": "info", "how_to_get": "Bus 55 desde el centro de Bariloche hasta Villa Catedral (40 min).",
+             "permits": "Registrarse gratis en la oficina del Parque Nacional antes de salir.",
+             "costs": "Pernocte en refugio: reservar y llevar efectivo.",
+             "water": "Hay en los refugios y en los arroyos (potabilizar).",
+             "safety": "Arriba del filo el viento cambia rápido: mirá el pronóstico."},
+            {"type": "faq", "items": [
+                {"q": "¿Hay que reservar los refugios?", "a": "En temporada alta (enero), sí. El resto del año conviene avisar."},
+                {"q": "¿Se puede hacer en un día?", "a": "Hasta el Frey sí, ida y vuelta. La travesía completa lleva dos días."},
             ]},
         ],
     },

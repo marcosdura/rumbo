@@ -48,6 +48,17 @@
 .blog-filter.is-on span { color: #d8f3dc; }
 
 .blog-empty { color: var(--muted-strong); font-size: 15px; }
+.blog-link-btn { background: none; border: none; padding: 0; font: inherit; color: var(--primary); font-weight: 600; cursor: pointer; text-decoration: underline; }
+
+/* Buscar y filtrar (con varias notas). */
+.blog-search { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 20px; }
+.blog-search-input {
+  flex: 1 1 260px; min-width: 0; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--border);
+  font: inherit; font-size: 14px; background: #fff;
+}
+.blog-search-select { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); font: inherit; font-size: 14px; background: #fff; }
+.blog-search-input:focus, .blog-search-select:focus { outline: 2px solid color-mix(in srgb, var(--primary) 35%, transparent); border-color: var(--primary); }
+.blog-more { display: flex; justify-content: center; margin-top: 24px; }
 .blog-empty a { color: var(--primary); font-weight: 600; }
 
 .blog-grid {
@@ -330,6 +341,57 @@
   .blog-videos > :only-child { flex-basis: 100%; }
   .blog-spot-card { max-width: none; }
   .blog-grid { grid-template-columns: 1fr; gap: 16px; }
+}
+
+/* ─── Ficha técnica, índice, perfil, info práctica, preguntas ─────────────── */
+
+/* Los datos de la ruta, como en la página de una ruta (trail-facts). */
+.blog-facts { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.blog-facts li { display: inline-flex; }
+.blog-facts strong { font-weight: 700; }
+.blog-facts-label { font-size: 11px; font-weight: 600; color: var(--muted-strong); text-transform: uppercase; letter-spacing: 0.06em; }
+
+.blog-toc {
+  background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 14px 18px; margin-bottom: 28px;
+}
+.blog-toc-title { margin: 0 0 6px; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--primary); }
+.blog-toc ol { margin: 0; padding-left: 20px; display: grid; gap: 4px; }
+.blog-toc a { color: #1b1b19; text-decoration: none; font-size: 15px; font-weight: 500; }
+.blog-toc a:hover { color: var(--primary); text-decoration: underline; }
+.blog-h2, .blog-h3, .blog-faq { scroll-margin-top: 90px; }
+
+/* Perfil de altura: en la tarjeta de un recorrido y en la del mapa. */
+.blog-profile { margin: 0; width: 100%; }
+.blog-gpx .blog-profile { flex-basis: 100%; }
+.blog-map-profile { margin-top: 12px; }
+.blog-profile-chart { position: relative; height: 120px; border-radius: 12px; background: #f5f9f6; overflow: hidden; }
+.blog-profile-chart svg { width: 100%; height: 100%; display: block; }
+.blog-profile-max, .blog-profile-min {
+  position: absolute; left: 8px; font-size: 11px; font-weight: 600; color: var(--muted-strong);
+  background: rgba(255,255,255,0.85); padding: 1px 6px; border-radius: 6px;
+}
+.blog-profile-max { top: 6px; }
+.blog-profile-min { bottom: 6px; }
+.blog-profile-axis { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+.blog-info { border: 1px solid var(--border); border-radius: 16px; background: #fff; padding: 16px 18px; }
+.blog-info-title { margin: 0 0 10px; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--primary); }
+.blog-info dl { margin: 0; display: grid; gap: 12px; }
+.blog-info-row { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 12px; }
+.blog-info dt { font-weight: 700; font-size: 14px; }
+.blog-info dd { margin: 0; }
+.blog-info .blog-rich { font-size: 15px; line-height: 1.55; }
+
+.blog-faq-item { border-bottom: 1px solid var(--border); padding: 12px 0; }
+.blog-faq-item summary { cursor: pointer; font-weight: 700; font-size: 16px; list-style: none; display: flex; justify-content: space-between; gap: 12px; }
+.blog-faq-item summary::-webkit-details-marker { display: none; }
+.blog-faq-item summary::after { content: "+"; color: var(--primary); font-weight: 700; }
+.blog-faq-item[open] summary::after { content: "−"; }
+.blog-faq-item .blog-rich { margin-top: 8px; font-size: 15px; }
+
+@media (max-width: 768px) {
+  .blog-info-row { grid-template-columns: 1fr; gap: 2px; }
+  .blog-facts-label { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

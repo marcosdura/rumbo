@@ -1,6 +1,8 @@
 """El blog (blog.py). La lectura pública, solo las notas publicadas (un
 borrador da 404 como si no existiera), y el editor del admin en
 /admin/blog."""
+import secrets
+from datetime import datetime, timezone
 from types import SimpleNamespace
 from typing import Optional
 
@@ -20,7 +22,12 @@ router = APIRouter(prefix="/blog", tags=["blog"])
 
 
 def _published(db: Session):
-    return db.query(BlogPost).filter(BlogPost.status == "published", BlogPost.published_at.isnot(None))
+    """Las publicadas cuya fecha ya llegó: una nota programada para más
+    adelante todavía no se ve."""
+    return db.query(BlogPost).filter(
+        BlogPost.status == "published", BlogPost.published_at.isnot(None),
+        BlogPost.published_at <= datetime.now(timezone.utc),
+    )
 
 
 @router.get("/posts")
@@ -162,6 +169,9 @@ def _editable(db: Session, post: BlogPost) -> dict:
         "blocks": post.blocks,
         "published_at": post.published_at,
         "updated_at": post.updated_at,
+        "facts": post.facts,
+        "author": post.author,
+        "preview_token": post.preview_token,
         "spots": {str(s.id): _spot_label(s) for s in spots},
     }
 
@@ -193,7 +203,15 @@ def _check_slug(db: Session, slug: str, post_id: int | None = None):
 def admin_list(db: Session = Depends(get_db)):
     """Todas las notas, borradores incluidos: la última tocada primero."""
     posts = db.query(BlogPost).order_by(func.coalesce(BlogPost.updated_at, BlogPost.created_at).desc(), BlogPost.id.desc()).all()
-    return [{**blog.summary(p), "id": p.id, "status": p.status, "created_at": p.created_at} for p in posts]
+    now = datetime.now(timezone.utc)
+
+    def scheduled(p: BlogPost) -> bool:
+        if p.status != "published" or p.published_at is None:
+            return False
+        when = p.published_at if p.published_at.tzinfo else p.published_at.replace(tzinfo=timezone.utc)
+        return when > now
+
+    return [{**blog.summary(p), "id": p.id, "status": p.status, "scheduled": scheduled(p), "created_at": p.created_at} for p in posts]
 
 
 @admin_router.get("/posts/{post_id}")
@@ -246,7 +264,7 @@ def admin_preview(request: Request, raw: dict = Body(...), db: Session = Depends
     dice qué falta) y los lugares resueltos. `missing_spots`: los lugares que
     nombra y no se van a ver (no existen o no están publicados)."""
     data = blog.clean_post(raw)
-    post = SimpleNamespace(**data, published_at=raw.get("published_at"), updated_at=None)
+    post = SimpleNamespace(**data, published_at=data.get("publish_at") or raw.get("published_at"), updated_at=None)
     shown = render(db, post)
     wanted = blog.spot_ids(post)
     return {**shown, "related": [], "missing_spots": [i for i in wanted if str(i) not in shown["spots"]]}
@@ -256,3 +274,27 @@ def admin_preview(request: Request, raw: dict = Body(...), db: Session = Depends
 def admin_can_upload():
     """Para firmar una foto del blog (app/api/upload/blog-signature): solo
     el admin."""
+
+
+@admin_router.post("/posts/{post_id}/preview-link")
+@limiter.limit("30/minute")
+def admin_preview_link(request: Request, post_id: int, db: Session = Depends(get_db)):
+    """El link para mostrar un borrador a alguien sin sesión
+    (/blog/vista-previa/<token>). Siempre el mismo para la nota; con
+    ?nuevo=1 se cambia (el anterior deja de andar)."""
+    post = _get(db, post_id)
+    if not post.preview_token or request.query_params.get("nuevo") == "1":
+        post.preview_token = secrets.token_urlsafe(24)
+        db.commit()
+    return {"token": post.preview_token}
+
+
+@router.get("/preview/{token}")
+def preview_by_token(token: str, db: Session = Depends(get_db)):
+    """Un borrador (o una nota programada) por su link de vista previa. Sin
+    el token exacto, 404, como una nota que no existe."""
+    post = db.query(BlogPost).filter(BlogPost.preview_token == token).first() if 20 <= len(token) <= 40 else None
+    if not post:
+        raise HTTPException(status_code=404, detail="Nota no encontrada")
+    return {**render(db, post), "related": [], "status": post.status}
+

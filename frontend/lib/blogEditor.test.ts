@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+  clearLocalDraft, fromLocalInput, localDraftKey, readLocalDraft, toLocalInput, writeLocalDraft,
   draftSpotIds, effectiveSlug, emptyDraft, freePoint, fromSaved, move, newBlock, parseCoords,
   removePoint, removeTrack, sameContent, toPayload, uniqueId, withKey, type SavedPost,
 } from "./blogEditor"
@@ -83,5 +84,45 @@ describe("bloques", () => {
     expect(newBlock("point", draft)).toMatchObject({ type: "point", point: "a" })
     expect(newBlock("gpx", draft)).toMatchObject({ type: "gpx", track: "ida" })
     expect(newBlock("text", draft).key).not.toBe(newBlock("text", draft).key)
+  })
+})
+
+describe("ficha, autor y fecha de publicación", () => {
+  it("van en lo que se manda; vacíos, como null", () => {
+    const draft = { ...emptyDraft(), title: "X", facts: { difficulty: "moderada" as const }, author: " Marcos ", publishAt: "2026-12-20T09:30" }
+    const payload = toPayload(draft)
+    expect(payload.facts).toEqual({ difficulty: "moderada" })
+    expect(payload.author).toBe("Marcos")
+    // Hora de Uruguay.
+    expect(payload.publish_at).toBe("2026-12-20T09:30:00-03:00")
+    const empty = toPayload({ ...emptyDraft(), title: "X" })
+    expect([empty.facts, empty.author, empty.publish_at]).toEqual([null, null, null])
+  })
+
+  it("la fecha guardada se muestra en hora de Uruguay", () => {
+    expect(toLocalInput("2026-12-20T12:30:00+00:00")).toBe("2026-12-20T09:30")
+    expect(toLocalInput("2026-12-20T12:30:00")).toBe("2026-12-20T09:30")
+    expect(toLocalInput(null)).toBe("")
+    expect(fromLocalInput("")).toBeNull()
+  })
+})
+
+describe("guardado automático en el navegador", () => {
+  it("guarda, recupera (con claves nuevas) y borra", () => {
+    const key = localDraftKey(7)
+    const draft = { ...emptyDraft(), title: "A medio escribir" }
+    writeLocalDraft(key, draft, new Date("2026-12-09T10:00:00Z"))
+    const back = readLocalDraft(key)!
+    expect(back.at).toBe("2026-12-09T10:00:00.000Z")
+    expect(back.draft.title).toBe("A medio escribir")
+    expect(back.draft.blocks[0].key).not.toBe(draft.blocks[0].key)
+    clearLocalDraft(key)
+    expect(readLocalDraft(key)).toBeNull()
+    expect(localDraftKey(null)).toBe("rumbo-blog-borrador:nueva")
+  })
+
+  it("algo roto en el navegador no rompe el editor", () => {
+    localStorage.setItem("rumbo-blog-borrador:9", "{no es json")
+    expect(readLocalDraft("rumbo-blog-borrador:9")).toBeNull()
   })
 })

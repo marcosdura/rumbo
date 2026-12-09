@@ -354,3 +354,73 @@ def test_las_guias_de_un_lugar_siguen_los_cambios_de_la_nota(client, db, make_sp
     # Borrada: no queda nada.
     client.delete(f"/admin/blog/posts/{post['id']}", headers=ADMIN_H)
     assert db.query(BlogPostSpot).count() == 0
+
+
+# ─── El blog frente al nicho: ficha, info práctica, preguntas, programar ────
+
+def test_ficha_tecnica_y_autor(client):
+    raw = _post(facts={"difficulty": "moderada", "duration": "2 días", "route_type": "travesia", "season": "Nov a abril"}, author="Marcos")
+    post = client.post("/admin/blog/posts", json=raw, headers=ADMIN_H).json()
+    assert post["facts"] == {"difficulty": "moderada", "duration": "2 días", "route_type": "travesia", "season": "Nov a abril"}
+    assert post["author"] == "Marcos"
+    card = client.get("/blog/posts").json()[0]
+    assert card["facts"]["difficulty"] == "moderada" and card["author"] == "Marcos"
+    # Vacía no se guarda.
+    assert blog.clean_facts({"difficulty": "", "duration": " "}) is None
+
+
+@pytest.mark.parametrize("facts, message", [
+    ({"difficulty": "imposible"}, "Dificultad"),
+    ({"route_type": "teletransporte"}, "Tipo de recorrido"),
+])
+def test_ficha_invalida(facts, message):
+    assert message in _detail(lambda: blog.clean_post(_post(facts=facts)))
+
+
+def test_info_practica_y_preguntas_frecuentes():
+    data = blog.clean_post(_post(blocks=[
+        {"type": "info", "how_to_get": "Bus a Villa Catedral", "parking": None, "water": "En los refugios", "x": 1},
+        {"type": "faq", "items": [{"q": "¿Hay que reservar?", "a": "En temporada alta, sí."}]},
+    ]))
+    info, faq = data["blocks"]
+    assert info["how_to_get"] == "Bus a Villa Catedral" and info["water"] == "En los refugios" and "x" not in info
+    assert faq == {"type": "faq", "items": [{"q": "¿Hay que reservar?", "a": "En temporada alta, sí."}]}
+    assert "vacía" in _detail(lambda: blog.clean_post(_post(blocks=[{"type": "info"}])))
+    assert "entre 1" in _detail(lambda: blog.clean_post(_post(blocks=[{"type": "faq", "items": []}])))
+
+
+def test_una_nota_programada_no_se_ve_hasta_su_fecha(client, db):
+    from datetime import datetime, timedelta, timezone
+    future = (datetime.now(timezone.utc) + timedelta(days=2)).isoformat()
+    post = client.post("/admin/blog/posts", json=_post(title="Mañana", publish_at=future), headers=ADMIN_H).json()
+    assert client.get("/blog/posts").json() == []
+    assert client.get("/blog/posts/manana").status_code == 404
+    assert client.get("/admin/blog/posts", headers=ADMIN_H).json()[0]["scheduled"] is True
+    # Llega la fecha: se ve.
+    past = (datetime.now(timezone.utc) - timedelta(minutes=1)).isoformat()
+    client.put(f"/admin/blog/posts/{post['id']}", json=_post(title="Mañana", publish_at=past), headers=ADMIN_H)
+    assert [p["title"] for p in client.get("/blog/posts").json()] == ["Mañana"]
+    assert "Fecha de publicación inválida" in _detail(lambda: blog.clean_post(_post(publish_at="ayer")))
+
+
+def test_link_de_vista_previa_de_un_borrador(client):
+    post = client.post("/admin/blog/posts", json=_post(title="Secreto", status="draft"), headers=ADMIN_H).json()
+    assert client.post(f"/admin/blog/posts/{post['id']}/preview-link", headers=as_user("otro@test.com")).status_code == 403
+    token = client.post(f"/admin/blog/posts/{post['id']}/preview-link", headers=ADMIN_H).json()["token"]
+    # El mismo link cada vez, salvo que se pida uno nuevo.
+    assert client.post(f"/admin/blog/posts/{post['id']}/preview-link", headers=ADMIN_H).json()["token"] == token
+    res = client.get(f"/blog/preview/{token}")
+    assert res.status_code == 200 and res.json()["title"] == "Secreto" and res.json()["status"] == "draft"
+    nuevo = client.post(f"/admin/blog/posts/{post['id']}/preview-link?nuevo=1", headers=ADMIN_H).json()["token"]
+    assert nuevo != token
+    assert client.get(f"/blog/preview/{token}").status_code == 404
+    assert client.get("/blog/preview/corto").status_code == 404
+
+
+def test_la_lectura_cuenta_la_info_y_las_preguntas(db):
+    post = blog.save_post(db, _post(blocks=[
+        # 20 + 180 palabras por pregunta, dos veces, y 70 de info: 470 ≈ 2 min.
+        {"type": "faq", "items": [{"q": "palabra " * 20, "a": "palabra " * 180}] * 2},
+        {"type": "info", "how_to_get": "palabra " * 70},
+    ]))
+    assert blog.reading_minutes(post) == 2

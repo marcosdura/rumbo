@@ -116,3 +116,58 @@ describe("Una nota sin mapa", () => {
     expect(screen.queryByText(/Ver mapa/)).toBeNull()
   })
 })
+
+describe("Lo que tienen las guías del nicho", () => {
+  const full = () => post({
+    facts: { difficulty: "moderada", duration: "2 días", route_type: "travesia", season: null },
+    author: "Marcos",
+    distance_km: 12.3, elevation_gain: 700,
+    published_at: "2026-11-01T12:00:00Z", updated_at: "2026-11-25T12:00:00Z",
+    blocks: [
+      { type: "heading", level: 2, text: "Día 1" },
+      { type: "point", point: "frey", text: "Subís." },
+      { type: "heading", level: 2, text: "Día 2" },
+      { type: "info", how_to_get: "Bus 55 a Villa Catedral", water: "En los refugios" },
+      { type: "faq", items: [{ q: "¿Hay que reservar?", a: "En temporada, sí." }] },
+    ],
+  })
+
+  it("la ficha técnica, el autor y la fecha de actualización arriba", () => {
+    render(<BlogArticle post={full()} />)
+    const facts = screen.getByRole("list", { name: "Ficha técnica" })
+    expect(facts.textContent).toContain("12,3 km")
+    expect(facts.textContent).toContain("700 m")
+    expect(facts.textContent).toContain("Moderada")
+    expect(facts.textContent).toContain("Travesía")
+    expect(document.querySelector(".blog-meta")!.textContent).toMatch(/Por Marcos · 1 de noviembre de 2026 · Actualizado el 25 de noviembre de 2026/)
+  })
+
+  it("el índice lleva a cada día y a las preguntas", () => {
+    render(<BlogArticle post={full()} />)
+    const toc = screen.getByRole("navigation", { name: "En esta guía" })
+    const links = within(toc).getAllByRole("link").map(a => a.getAttribute("href"))
+    expect(links).toEqual(["#dia-1-0", "#dia-2-2", "#preguntas-frecuentes"])
+    expect(document.getElementById("dia-2-2")!.textContent).toBe("Día 2")
+  })
+
+  it("info práctica, preguntas frecuentes y cómo llegar a cada punto", () => {
+    render(<BlogArticle post={full()} />)
+    const info = screen.getByRole("complementary", { name: "Información práctica" })
+    expect(info.textContent).toContain("Bus 55 a Villa Catedral")
+    expect(info.textContent).not.toContain("Estacionamiento")
+    expect(screen.getByText("¿Hay que reservar?").closest("details")).toBeTruthy()
+    expect(within(document.getElementById("punto-frey")!).getByRole("link", { name: "🧭 Cómo llegar" }).getAttribute("href"))
+      .toBe("https://www.google.com/maps/dir/?api=1&destination=-41.18,-71.47")
+  })
+
+  it("el perfil de altura del recorrido", () => {
+    render(<BlogArticle post={post()} />)
+    expect(screen.getAllByRole("figure", { name: /Perfil de altura: de 1000 a 1700 metros/ }).length).toBeGreaterThan(0)
+  })
+
+  it("la vista previa no ofrece guardar ni compartir", () => {
+    render(<BlogArticle post={post()} preview />)
+    expect(screen.queryByRole("button", { name: /Compartir/ })).toBeNull()
+    expect(screen.queryByRole("button", { name: /Guardar/ })).toBeNull()
+  })
+})

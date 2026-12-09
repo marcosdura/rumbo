@@ -810,6 +810,14 @@ class BlogPost(Base):
     # {"points": [...], "tracks": [...]} o null (nota sin mapa).
     map = Column(JSON, nullable=True)
     blocks = Column(JSON, nullable=False)
+    # La ficha técnica: {"difficulty", "duration", "route_type", "season"}
+    # (blog.clean_facts); la distancia y el desnivel salen del recorrido.
+    facts = Column(JSON, nullable=True)
+    # Quién la escribió (se muestra y va al marcado de Google). Vacío: Rumbo.
+    author = Column(String(80), nullable=True)
+    # Para mirar un borrador sin sesión: /blog/vista-previa/<token>. Lo crea
+    # el admin desde el editor ("Link de vista previa").
+    preview_token = Column(String(40), nullable=True, unique=True)
     published_at = Column(DateTime(timezone=True), nullable=True, index=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
     updated_at = Column(DateTime(timezone=True), nullable=True)

@@ -427,15 +427,37 @@ Comparado con Komoot, AllTrails, Outdooractive y Wikiloc (de lo que se conoce
 de esos sitios: al revisarlos, las páginas de ejemplo ya no existían). Por
 impacto:
 
-- [ ] **Ficha técnica arriba** — distancia, desnivel, duración, dificultad, tipo (ida y vuelta, circular) y mejor época.
-- [ ] **Perfil de altura del recorrido** — los GPX ya traen la altura.
-- [ ] **Información práctica** — cómo llegar, estacionamiento, permisos, costos, agua, señal, seguridad.
-- [ ] **Índice** con los títulos de la nota.
-- [ ] **"Actualizado el…" y autor visibles.**
-- [ ] **Preguntas frecuentes** con su marcado (FAQPage).
-- [ ] **"¿Fuiste? Contá cómo estaba"** — condiciones recientes con fecha (idea en ideas.md).
-- [ ] **"Cómo llegar" en cada punto** — a Google Maps, como en la página del lugar.
-- [ ] **Imagen para compartir automática** para las notas sin tapa.
-- [ ] **Buscar, filtrar por zona y duración, y paginar** en el inicio del blog.
-- [ ] **Feed RSS y "seguinos" al final.**
-- [ ] **Editor: guardado automático, link de vista previa y publicación programada.**
+- [x] **Ficha técnica arriba** — distancia, desnivel, duración, dificultad, tipo (ida y vuelta, circular) y mejor época.
+      Distancia y desnivel del primer recorrido (solos) y dificultad, duración, tipo de recorrido y mejor época (columna `facts`, migración 0030), como pills bajo el título. Distancia y dificultad también en las tarjetas.
+      → este commit
+- [x] **Perfil de altura del recorrido** — los GPX ya traen la altura.
+      `ElevationProfile` (lib/elevation.ts): en la tarjeta de cada GPX y en la del mapa para los recorridos sin bloque GPX.
+      → este commit
+- [x] **Información práctica** — cómo llegar, estacionamiento, permisos, costos, agua, señal, seguridad.
+      Bloque `info`: cómo llegar, estacionamiento, permisos, costos, agua, señal, seguridad (lo vacío no se muestra).
+      → este commit
+- [x] **Índice** con los títulos de la nota.
+      "En esta guía" con los títulos de nivel 2 (desde tres) y las preguntas frecuentes.
+      → este commit
+- [x] **"Actualizado el…" y autor visibles.**
+      "Por X · fecha · Actualizado el …" (solo si cambió un día después); el autor va al marcado como Person.
+      → este commit
+- [x] **Preguntas frecuentes** con su marcado (FAQPage).
+      Bloque `faq` desplegable y `FAQPage` en el marcado.
+      → este commit
+- [ ] **"¿Fuiste? Contá cómo estaba"** — condiciones recientes con fecha (idea en ideas.md). Sin hacer: necesita moderación y conviene diseñarla junto con la de los lugares.
+- [x] **"Cómo llegar" en cada punto** — a Google Maps, como en la página del lugar.
+      A Google Maps, como en la página del lugar.
+      → este commit
+- [x] **Imagen para compartir automática** para las notas sin tapa.
+      `/blog/<nota>/compartir` (1200×630, título y mapa dibujado); comparte el código con la de historia (`components/blog/shareImage.tsx`).
+      → este commit
+- [x] **Buscar, filtrar por zona y duración, y paginar** en el inicio del blog.
+      Buscar (sin tildes), zona y dificultad (desde 4 notas), y de a 12 con "Ver más".
+      → este commit
+- [x] **Feed RSS y "seguinos" al final.**
+      `/blog/rss.xml` (anunciado en la página del blog); "Seguinos en Instagram" ya estaba.
+      → este commit
+- [x] **Editor: guardado automático, link de vista previa y publicación programada.**
+      Guardado en el navegador con aviso para recuperar; `/blog/vista-previa/<token>` (fuera de Google); fecha de publicación futura = Programada (no se ve hasta entonces).
+      → este commit

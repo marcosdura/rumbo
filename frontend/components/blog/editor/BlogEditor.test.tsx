@@ -114,3 +114,25 @@ describe("El editor del blog", () => {
     expect(calls.some(c => c.method === "DELETE" && c.path === "/admin/blog/posts/5")).toBe(true)
   })
 })
+
+describe("Programar y recuperar lo no guardado", () => {
+  it("con una fecha futura el botón dice «Programar» y manda la fecha", async () => {
+    render(<BlogEditor postId={5} />)
+    const date = await screen.findByLabelText(/^Fecha de publicación/)
+    fireEvent.change(date, { target: { value: "2099-01-15T10:00" } })
+    fireEvent.click(screen.getByRole("button", { name: "Programar" }))
+    await waitFor(() => expect(saves()).toHaveLength(1))
+    expect(saves()[0].body).toMatchObject({ status: "published", publish_at: "2099-01-15T10:00:00-03:00" })
+  })
+
+  it("si quedó algo sin guardar en este navegador, ofrece recuperarlo", async () => {
+    localStorage.setItem("rumbo-blog-borrador:5", JSON.stringify({
+      at: "2026-12-09T10:00:00.000Z",
+      draft: { ...stored, summary: "", region: "", points: [], tracks: [], facts: {}, author: "", publishAt: "", title: "Refugios (sin guardar)", blocks: [{ type: "text", text: "Hola" }] },
+    }))
+    render(<BlogEditor postId={5} />)
+    fireEvent.click(await screen.findByRole("button", { name: "Recuperarlos" }))
+    expect((screen.getByPlaceholderText("Travesía de refugios en Bariloche") as HTMLInputElement).value).toBe("Refugios (sin guardar)")
+    localStorage.clear()
+  })
+})

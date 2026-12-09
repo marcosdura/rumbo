@@ -17,6 +17,8 @@ export const metadata: Metadata = {
   title: TITLE,
   description: DESCRIPTION,
   ...socialMetadata({ title: TITLE, description: DESCRIPTION, path: "/blog" }),
+  // El feed RSS (app/blog/rss.xml): los lectores lo encuentran solos.
+  alternates: { canonical: "/blog", types: { "application/rss+xml": "/blog/rss.xml" } },
 }
 
 // Si el backend falla, el error sigue hasta app/error.tsx (como los lugares).

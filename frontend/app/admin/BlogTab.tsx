@@ -36,6 +36,7 @@ export default function BlogTab({ token }: { token: string | undefined }) {
         .admin-blog-status { font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
         .admin-blog-status.is-published { background: #e3f2e9; color: #1f5135; }
         .admin-blog-status.is-draft { background: #fff4d6; color: #6b4e06; }
+        .admin-blog-status.is-scheduled { background: #e0ecf7; color: #1d4a72; }
         .admin-blog-empty { background: #fff; border: 1px dashed var(--border); border-radius: 16px; padding: 28px; text-align: center; color: var(--muted); font-size: 14px; }
       `}</style>
       <div className="admin-blog-top">
@@ -68,7 +69,9 @@ export default function BlogTab({ token }: { token: string | undefined }) {
                     ].filter(Boolean).join(" · ")}
                   </p>
                 </div>
-                <span className={`admin-blog-status is-${p.status}`}>{p.status === "published" ? "Publicada" : "Borrador"}</span>
+                <span className={`admin-blog-status is-${p.scheduled ? "scheduled" : p.status}`}>
+                  {p.scheduled ? "Programada" : p.status === "published" ? "Publicada" : "Borrador"}
+                </span>
               </Link>
             </li>
           ))}

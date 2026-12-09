@@ -8,9 +8,14 @@ import { useState } from "react"
 import SpotCard from "@/components/spots/SpotCard"
 import PhotoLightbox from "@/components/spot-detail/PhotoLightbox"
 import { gpxFileName, toGpx } from "@/lib/gpx"
-import { pointAnchor, trackStats, type BlogBlock, type BlogSpot, type BlogTrack, type ResolvedPoint } from "@/lib/blog"
+import {
+  INFO_FIELDS, headingAnchor, pointAnchor, trackStats,
+  type BlogBlock, type BlogSpot, type BlogTrack, type ResolvedPoint,
+} from "@/lib/blog"
+import { directionsUrl } from "@/lib/spotDetail"
 import BlogImage, { cloudinaryUrl } from "./BlogImage"
 import Checklist from "./Checklist"
+import ElevationProfile from "./ElevationProfile"
 import RichText from "./RichText"
 import VideoCard from "./VideoCard"
 
@@ -57,6 +62,9 @@ function PointSection({ point, text, active, onHover, onShow }: {
           <button type="button" className="blog-chip-btn" onClick={() => onShow(point.id)}>📍 Ver en el mapa</button>
         )}
         {point.href && <Link className="blog-chip-btn is-primary" href={point.href}>Ver en Rumbo →</Link>}
+        {point.lat != null && point.lng != null && (
+          <a className="blog-chip-btn" href={directionsUrl(point.lat, point.lng)} target="_blank" rel="noopener noreferrer">🧭 Cómo llegar</a>
+        )}
         {point.url && <a className="blog-chip-btn" href={point.url} target="_blank" rel="noopener noreferrer">Más info ↗</a>}
       </div>
     </section>
@@ -100,6 +108,7 @@ function GpxCard({ track, slug }: { track: BlogTrack; slug: string }) {
         <p className="blog-gpx-stats">{trackStats(track).join(" · ")}</p>
       </div>
       <button type="button" className="blog-chip-btn is-primary" onClick={download}>⬇ Descargar GPX</button>
+      <ElevationProfile points={track.points} />
     </div>
   )
 }
@@ -110,9 +119,10 @@ export default function BlogBlocks({ slug, blocks, points, tracks, spots, active
       {blocks.map((block, i) => {
         switch (block.type) {
           case "heading":
+            // Con id: el índice de la nota (BlogArticle) lleva hasta acá.
             return block.level === 2
-              ? <h2 key={i} className="blog-h2">{block.text}</h2>
-              : <h3 key={i} className="blog-h3">{block.text}</h3>
+              ? <h2 key={i} id={headingAnchor(block.text, i)} className="blog-h2">{block.text}</h2>
+              : <h3 key={i} id={headingAnchor(block.text, i)} className="blog-h3">{block.text}</h3>
           case "text":
             return <RichText key={i} text={block.text} />
           case "image":
@@ -166,6 +176,34 @@ export default function BlogBlocks({ slug, blocks, points, tracks, spots, active
             const track = tracks.get(block.track)
             return track ? <GpxCard key={i} track={track} slug={slug} /> : null
           }
+          case "info": {
+            const rows = INFO_FIELDS.filter(f => block[f.field])
+            return (
+              <aside key={i} className="blog-info" aria-label="Información práctica">
+                <p className="blog-info-title">Información práctica</p>
+                <dl>
+                  {rows.map(f => (
+                    <div key={f.field} className="blog-info-row">
+                      <dt><span aria-hidden="true">{f.emoji}</span> {f.label}</dt>
+                      <dd><RichText text={block[f.field]!} /></dd>
+                    </div>
+                  ))}
+                </dl>
+              </aside>
+            )
+          }
+          case "faq":
+            return (
+              <section key={i} id="preguntas-frecuentes" className="blog-faq" aria-label="Preguntas frecuentes">
+                <h2 className="blog-h2">Preguntas frecuentes</h2>
+                {block.items.map((it, j) => (
+                  <details key={j} className="blog-faq-item">
+                    <summary>{it.q}</summary>
+                    <RichText text={it.a} />
+                  </details>
+                ))}
+              </section>
+            )
           default:
             return null
         }

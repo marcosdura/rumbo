@@ -1,7 +1,7 @@
 // El editor de notas del blog (app/admin/blog): el borrador que se va
 // tocando y lo que se manda al backend. Sin estado de React: se prueba suelto
 // en blogEditor.test.ts. El backend (backend/blog.py) vuelve a validar todo.
-import type { BlogBlock, BlogCategory, BlogTrack, FreePoint, MapPoint, PointType } from "@/lib/blog"
+import { parseDate, type BlogBlock, type BlogCategory, type BlogFacts, type BlogTrack, type FreePoint, type MapPoint, type PointType } from "@/lib/blog"
 import { slugify } from "@/lib/slugify"
 
 export type BlogStatus = "draft" | "published"
@@ -26,6 +26,11 @@ export type Draft = {
   points: MapPoint[]
   tracks: DraftTrack[]
   blocks: DraftBlock[]
+  facts: BlogFacts
+  author: string
+  // Cuándo se publica, como lo da <input type="datetime-local"> (hora de
+  // Uruguay). Vacío: al tocar Publicar. Futura: queda programada.
+  publishAt: string
 }
 
 // Lo que el editor sabe de un lugar de Rumbo (para nombrarlo y ubicarlo en
@@ -57,6 +62,9 @@ export type SavedPost = {
   blocks: BlogBlock[]
   published_at: string | null
   updated_at: string | null
+  facts?: BlogFacts | null
+  author?: string | null
+  preview_token?: string | null
   spots: Record<string, SpotLabel>
 }
 
@@ -65,6 +73,8 @@ export type AdminBlogRow = {
   slug: string
   title: string
   status: BlogStatus
+  // Publicada pero con fecha futura: todavía no se ve.
+  scheduled?: boolean
   category: BlogCategory
   featured: boolean
   cover_image: string | null
@@ -84,6 +94,7 @@ export function emptyDraft(): Draft {
     slug: "", title: "", summary: "", cover_image: null, category: "rutas", region: "",
     status: "draft", featured: false, points: [], tracks: [],
     blocks: [withKey({ type: "text", text: "" })],
+    facts: {}, author: "", publishAt: "",
   }
 }
 
@@ -100,8 +111,23 @@ export function fromSaved(post: SavedPost): Draft {
     points: post.map?.points ?? [],
     tracks: post.map?.tracks ?? [],
     blocks: post.blocks.map(withKey),
+    facts: post.facts ?? {},
+    author: post.author ?? "",
+    publishAt: toLocalInput(post.published_at),
   }
 }
+
+// La fecha guardada (UTC) como la muestra <input type="datetime-local"> en
+// hora de Uruguay, y al revés.
+const UY_OFFSET = "-03:00"
+export function toLocalInput(iso: string | null | undefined): string {
+  if (!iso) return ""
+  const date = parseDate(iso)
+  if (Number.isNaN(date.getTime())) return ""
+  const uy = new Date(date.getTime() - 3 * 3600_000)
+  return uy.toISOString().slice(0, 16)
+}
+export const fromLocalInput = (value: string): string | null => (value ? `${value}:00${UY_OFFSET}` : null)
 
 function stripKey(block: DraftBlock): BlogBlock {
   const copy: Partial<DraftBlock> = { ...block }
@@ -126,6 +152,9 @@ export function toPayload(draft: Draft, status: BlogStatus = draft.status) {
       points: draft.points,
       tracks: draft.tracks.map(t => ({ id: t.id, name: t.name, points: t.points })),
     } : null,
+    facts: Object.values(draft.facts).some(v => v) ? draft.facts : null,
+    author: draft.author.trim() || null,
+    publish_at: fromLocalInput(draft.publishAt),
     blocks: draft.blocks.map(stripKey).map(block =>
       // La checklist se escribe un renglón por cosa: los vacíos no van.
       block.type === "checklist" ? { ...block, items: block.items.map(i => i.trim()).filter(Boolean) } : block),
@@ -210,6 +239,8 @@ export const BLOCK_TYPES: { type: BlogBlock["type"]; label: string; needs?: "poi
   { type: "checklist", label: "Checklist" },
   { type: "video", label: "Video" },
   { type: "gpx", label: "Recorrido GPX", needs: "tracks" },
+  { type: "info", label: "Info práctica" },
+  { type: "faq", label: "Preguntas frecuentes" },
 ]
 
 // Un bloque nuevo, vacío. El de punto toma el primer punto del mapa que
@@ -230,6 +261,8 @@ export function newBlock(type: BlogBlock["type"], draft: Pick<Draft, "points" | 
     case "checklist": return withKey({ type, title: null, items: [""] })
     case "video": return withKey({ type, platform: "youtube", video_id: "", url: "", title: "", cover: null })
     case "gpx": return withKey({ type, track: draft.tracks[0]?.id ?? "" })
+    case "info": return withKey({ type, how_to_get: "", parking: "", permits: "", costs: "", water: "", signal: "", safety: "" })
+    case "faq": return withKey({ type, items: [{ q: "", a: "" }] })
   }
 }
 
@@ -242,3 +275,35 @@ export function draftSpotIds(draft: Pick<Draft, "points" | "blocks">): number[] 
 
 // ¿Cambió algo desde lo guardado? Se compara lo que se mandaría.
 export const sameContent = (a: Draft, b: Draft) => JSON.stringify(toPayload(a)) === JSON.stringify(toPayload(b))
+
+// ─── Guardado automático en el navegador ────────────────────────────────────
+// Lo que se está escribiendo queda en localStorage (por nota): si se cierra
+// la pestaña o se corta la luz sin guardar, al volver se ofrece recuperarlo.
+// Solo en este navegador; nunca reemplaza lo guardado sin que se pida.
+
+export type LocalDraft = { draft: Draft; at: string }
+
+export const localDraftKey = (postId: number | null) => `rumbo-blog-borrador:${postId ?? "nueva"}`
+
+export function writeLocalDraft(key: string, draft: Draft, now = new Date()): void {
+  try {
+    localStorage.setItem(key, JSON.stringify({ draft, at: now.toISOString() } satisfies LocalDraft))
+  } catch { /* sin lugar o bloqueado: no pasa nada */ }
+}
+
+export function readLocalDraft(key: string): LocalDraft | null {
+  try {
+    const raw = localStorage.getItem(key)
+    if (!raw) return null
+    const parsed = JSON.parse(raw) as LocalDraft
+    if (!parsed?.draft || !Array.isArray(parsed.draft.blocks)) return null
+    // Las claves de los bloques, nuevas (las viejas pueden repetirse).
+    return { at: parsed.at, draft: { ...emptyDraft(), ...parsed.draft, blocks: parsed.draft.blocks.map(b => ({ ...b, key: newKey() })) } }
+  } catch {
+    return null
+  }
+}
+
+export function clearLocalDraft(key: string): void {
+  try { localStorage.removeItem(key) } catch { /* nada */ }
+}

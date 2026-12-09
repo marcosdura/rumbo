@@ -1,6 +1,7 @@
 // El blog (backend/blog.py): tipos, el texto con formato de las notas y los
 // puntos del mapa listos para mostrar (numerados, con nombre y emoji, sean
 // lugares de Rumbo o puntos libres).
+import { fold, stripAccents } from "@/lib/text"
 import type { SpotCardData } from "@/components/spots/SpotCard"
 import { categoryEmoji } from "@/lib/categories"
 import type { TrackPoint } from "@/lib/gpx"
@@ -58,6 +59,36 @@ export type BlogBlock =
   | { type: "checklist"; title: string | null; items: string[] }
   | { type: "video"; platform: "youtube" | "instagram"; video_id: string; url: string; title: string; cover: string | null }
   | { type: "gpx"; track: string }
+  | ({ type: "info" } & Partial<Record<InfoField, string | null>>)
+  | { type: "faq"; items: { q: string; a: string }[] }
+
+// La información práctica (bloque "info", backend/blog.py INFO_FIELDS).
+export type InfoField = "how_to_get" | "parking" | "permits" | "costs" | "water" | "signal" | "safety"
+export const INFO_FIELDS: { field: InfoField; label: string; emoji: string }[] = [
+  { field: "how_to_get", label: "Cómo llegar", emoji: "🚌" },
+  { field: "parking", label: "Estacionamiento", emoji: "🅿️" },
+  { field: "permits", label: "Permisos y registro", emoji: "📝" },
+  { field: "costs", label: "Costos", emoji: "💲" },
+  { field: "water", label: "Agua", emoji: "💧" },
+  { field: "signal", label: "Señal", emoji: "📶" },
+  { field: "safety", label: "Seguridad", emoji: "⚠️" },
+]
+
+// La ficha técnica de la nota (backend/blog.py clean_facts).
+export type Difficulty = "facil" | "moderada" | "dificil" | "experta"
+export type RouteType = "ida-y-vuelta" | "circular" | "travesia" | "solo-ida"
+export type BlogFacts = {
+  difficulty?: Difficulty | null
+  duration?: string | null
+  route_type?: RouteType | null
+  season?: string | null
+}
+export const DIFFICULTIES: Record<Difficulty, string> = {
+  facil: "Fácil", moderada: "Moderada", dificil: "Difícil", experta: "Experta",
+}
+export const ROUTE_TYPES: Record<RouteType, string> = {
+  "ida-y-vuelta": "Ida y vuelta", circular: "Circular", travesia: "Travesía", "solo-ida": "Solo ida",
+}
 
 export type BlogSpot = SpotCardData & { lat?: number | null; lng?: number | null }
 
@@ -74,6 +105,11 @@ export type BlogSummary = {
   reading_minutes: number
   points_count: number
   has_map: boolean
+  facts?: BlogFacts | null
+  author?: string | null
+  // El primer recorrido: para las tarjetas y los filtros.
+  distance_km?: number | null
+  elevation_gain?: number | null
 }
 
 export type BlogPostData = BlogSummary & {
@@ -204,14 +240,41 @@ export function parseRichText(text: string): RichBlock[] {
 
 export const youtubeThumbnail = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`
 
+// Una fecha del backend. Sin zona (así las da SQLite en local) es UTC: el
+// navegador la tomaba como hora local y una nota de hoy parecía programada.
+export const parseDate = (iso: string) => new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`)
+
 export function publishedLabel(iso: string | null | undefined): string | null {
   if (!iso) return null
-  const date = new Date(iso)
+  const date = parseDate(iso)
   if (Number.isNaN(date.getTime())) return null
   return date.toLocaleDateString("es-UY", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Montevideo" })
 }
 
 export const readingLabel = (minutes: number) => `${minutes} min de lectura`
+
+// "Actualizado el …" solo si cambió al menos un día después de publicarse
+// (una corrección del mismo día no cuenta).
+export function updatedLabel(published: string | null | undefined, updated: string | null | undefined): string | null {
+  if (!published || !updated) return null
+  const p = parseDate(published).getTime()
+  const u = parseDate(updated).getTime()
+  if (Number.isNaN(p) || Number.isNaN(u) || u - p < 24 * 3600_000) return null
+  return publishedLabel(updated)
+}
+
+// La ficha técnica como pills: lo que se sabe, en orden de importancia.
+export function factItems(post: Pick<BlogSummary, "facts" | "distance_km" | "elevation_gain">): { icon: string; label: string; value: string }[] {
+  const f = post.facts ?? {}
+  const items: { icon: string; label: string; value: string }[] = []
+  if (post.distance_km) items.push({ icon: "📏", label: "Distancia", value: `${post.distance_km.toLocaleString("es-UY", { maximumFractionDigits: 1 })} km` })
+  if (post.elevation_gain) items.push({ icon: "⛰️", label: "Desnivel", value: `${post.elevation_gain} m` })
+  if (f.duration) items.push({ icon: "⏱️", label: "Duración", value: f.duration })
+  if (f.difficulty) items.push({ icon: "🧭", label: "Dificultad", value: DIFFICULTIES[f.difficulty] })
+  if (f.route_type) items.push({ icon: "🔁", label: "Recorrido", value: ROUTE_TYPES[f.route_type] })
+  if (f.season) items.push({ icon: "📅", label: "Mejor época", value: f.season })
+  return items
+}
 
 export function trackStats(track: Pick<BlogTrack, "distance_km" | "elevation_gain" | "elevation_loss">): string[] {
   const km = `${track.distance_km.toLocaleString("es-UY", { maximumFractionDigits: 1 })} km`
@@ -228,5 +291,45 @@ export function splitFeatured(posts: BlogSummary[]): { featured: BlogSummary | n
   return { featured, rest: posts.filter(p => p !== featured) }
 }
 
+// Ancla de un título de la nota: el índice lleva hasta ahí. Con el número de
+// bloque, por si dos títulos se llaman igual.
+export const headingAnchor = (text: string, index: number) =>
+  `${stripAccents(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "seccion"}-${index}`
+
+// Los títulos principales (nivel 2) para el índice: solo si son tres o más.
+export function tableOfContents(blocks: BlogBlock[]): { id: string; text: string }[] {
+  const items = blocks.flatMap((b, i) => (b.type === "heading" && b.level === 2 ? [{ id: headingAnchor(b.text, i), text: b.text }] : []))
+  if (blocks.some(b => b.type === "faq")) items.push({ id: "preguntas-frecuentes", text: "Preguntas frecuentes" })
+  return items.length >= 3 ? items : []
+}
+
 // Ancla de un punto en el texto: el mapa lleva hasta ahí.
 export const pointAnchor = (id: string) => `punto-${id}`
+
+// ─── El inicio del blog: buscar y filtrar ───────────────────────────────────
+
+export type BlogFilters = {
+  category?: BlogCategory | null
+  q?: string
+  region?: string | null
+  difficulty?: Difficulty | null
+}
+
+// Las notas que coinciden con lo elegido. Buscar mira el título, el resumen
+// y la zona, sin tildes ni mayúsculas.
+export function filterPosts(posts: BlogSummary[], f: BlogFilters): BlogSummary[] {
+  const q = fold(f.q ?? "")
+  return posts.filter(p =>
+    (!f.category || p.category === f.category)
+    && (!f.region || p.region === f.region)
+    && (!f.difficulty || p.facts?.difficulty === f.difficulty)
+    && (!q || fold(`${p.title} ${p.summary ?? ""} ${p.region ?? ""}`).includes(q)))
+}
+
+// Las zonas y dificultades que tienen notas (para los filtros).
+export function filterOptions(posts: BlogSummary[]) {
+  const regions = [...new Set(posts.map(p => p.region).filter((r): r is string => !!r))].sort((a, b) => a.localeCompare(b, "es"))
+  const difficulties = (Object.keys(DIFFICULTIES) as Difficulty[]).filter(d => posts.some(p => p.facts?.difficulty === d))
+  return { regions, difficulties }
+}
+

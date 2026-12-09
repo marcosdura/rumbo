@@ -8,13 +8,15 @@
 import dynamic from "next/dynamic"
 import Link from "next/link"
 import { useCallback, useMemo, useRef, useState } from "react"
+import Pill from "@/components/ui/Pill"
 import ShareButton from "@/components/ui/ShareButton"
 import {
-  categoryLabel, publishedLabel, readingLabel, resolvePoints, type BlogPostData,
+  categoryLabel, factItems, publishedLabel, readingLabel, resolvePoints, tableOfContents, updatedLabel, type BlogPostData,
 } from "@/lib/blog"
 import BlogBlocks from "./BlogBlocks"
 import BlogCard from "./BlogCard"
 import BlogImage from "./BlogImage"
+import ElevationProfile from "./ElevationProfile"
 import SaveGuideButton from "./SaveGuideButton"
 import "./blog.css"
 
@@ -34,7 +36,9 @@ function Eyebrow({ children }: { children: React.ReactNode }) {
   )
 }
 
-export default function BlogArticle({ post }: { post: BlogPostData }) {
+// preview: la vista previa (editor, link de vista previa): sin guardar ni
+// compartir, que en una nota sin publicar no andan.
+export default function BlogArticle({ post, preview = false }: { post: BlogPostData; preview?: boolean }) {
   const points = useMemo(() => resolvePoints(post.map, post.spots), [post.map, post.spots])
   const tracks = useMemo(() => post.map?.tracks ?? [], [post.map])
   const pointsById = useMemo(() => new Map(points.map(p => [p.id, p])), [points])
@@ -57,6 +61,12 @@ export default function BlogArticle({ post }: { post: BlogPostData }) {
   const pickFromMap = useCallback((id: string) => setActiveId(id), [])
 
   const date = publishedLabel(post.published_at)
+  const updated = updatedLabel(post.published_at, post.updated_at)
+  const facts = factItems(post)
+  const toc = useMemo(() => tableOfContents(post.blocks), [post.blocks])
+  // El perfil de altura va en la tarjeta del mapa para los recorridos que no
+  // tienen su propio bloque GPX (ese lo muestra en su tarjeta).
+  const tracksWithCard = useMemo(() => new Set(post.blocks.flatMap(b => (b.type === "gpx" ? [b.track] : []))), [post.blocks])
   const category = categoryLabel(post.category)
 
   return (
@@ -66,10 +76,12 @@ export default function BlogArticle({ post }: { post: BlogPostData }) {
           {/* Como en el lugar: volver y, en el celular, guardar y compartir al lado. */}
           <div className="blog-top-bar">
             <Link href="/blog" className="blog-back">← Blog</Link>
-            <div className="blog-mobile-actions">
-              <SaveGuideButton post={post} icon />
-              <ShareButton name={post.title} icon />
-            </div>
+            {!preview && (
+              <div className="blog-mobile-actions">
+                <SaveGuideButton post={post} icon />
+                <ShareButton name={post.title} icon />
+              </div>
+            )}
           </div>
 
           <Eyebrow>
@@ -78,13 +90,29 @@ export default function BlogArticle({ post }: { post: BlogPostData }) {
           </Eyebrow>
           <div className="blog-title-row">
             <h1 className="blog-title">{post.title}</h1>
-            <div className="blog-actions">
-              <SaveGuideButton post={post} />
-              <ShareButton name={post.title} />
-            </div>
+            {!preview && (
+              <div className="blog-actions">
+                <SaveGuideButton post={post} />
+                <ShareButton name={post.title} />
+              </div>
+            )}
           </div>
           {post.summary && <p className="blog-summary">{post.summary}</p>}
-          <p className="blog-meta">{[date, readingLabel(post.reading_minutes)].filter(Boolean).join(" · ")}</p>
+          {/* La ficha técnica, como los datos de una ruta (trail-facts). */}
+          {facts.length > 0 && (
+            <ul className="blog-facts" aria-label="Ficha técnica">
+              {facts.map(f => (
+                <li key={f.label}>
+                  <Pill variant="white" size="lg">
+                    <span aria-hidden="true">{f.icon}</span> <strong>{f.value}</strong> <span className="blog-facts-label">{f.label}</span>
+                  </Pill>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="blog-meta">
+            {[post.author ? `Por ${post.author}` : null, date, updated ? `Actualizado el ${updated}` : null, readingLabel(post.reading_minutes)].filter(Boolean).join(" · ")}
+          </p>
           {post.cover_image && (
             <div className="blog-cover">
               <BlogImage id={post.cover_image} alt={post.title} width={1400} height={800} sizes="(max-width: 768px) 100vw, 760px" priority />
@@ -105,6 +133,12 @@ export default function BlogArticle({ post }: { post: BlogPostData }) {
                 onPick={pickFromMap}
               />
             </div>
+            {tracks.filter(t => !tracksWithCard.has(t.id)).map(t => (
+              <div key={t.id} className="blog-map-profile">
+                {tracks.length > 1 && <p className="blog-gpx-label">{t.name}</p>}
+                <ElevationProfile points={t.points} />
+              </div>
+            ))}
             {points.length > 0 && (
               <ol className="blog-map-legend" aria-label="Puntos del mapa">
                 {points.map(p => (
@@ -126,6 +160,15 @@ export default function BlogArticle({ post }: { post: BlogPostData }) {
           </section>
         )}
 
+        {toc.length > 0 && (
+          <nav className="blog-toc" aria-label="En esta guía">
+            <p className="blog-toc-title">En esta guía</p>
+            <ol>
+              {toc.map(item => <li key={item.id}><a href={`#${item.id}`}>{item.text}</a></li>)}
+            </ol>
+          </nav>
+        )}
+
         <div className="blog-post-body">
           <BlogBlocks
             slug={post.slug}
@@ -137,14 +180,14 @@ export default function BlogArticle({ post }: { post: BlogPostData }) {
             onHoverPoint={setActiveId}
             onShowPoint={showPoint}
           />
-          <div className="blog-end">
+          {!preview && <div className="blog-end">
             <p>¿Te sirvió? Guardala o compartila con quien vaya con vos.</p>
             <div className="blog-end-actions">
               <SaveGuideButton post={post} />
               <ShareButton name={post.title} />
               <a className="blog-chip-btn" href="https://www.instagram.com/rumbo.app/" target="_blank" rel="noopener noreferrer">Seguinos en Instagram ↗</a>
             </div>
-          </div>
+          </div>}
         </div>
       </article>
 

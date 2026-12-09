@@ -27,6 +27,13 @@ STATUSES = ("draft", "published")
 # Qué es un punto libre: define su emoji en el mapa (lib/blog.ts).
 POINT_TYPES = ("refugio", "camping", "mirador", "agua", "cima", "estacionamiento", "pueblo", "otro")
 
+# La ficha técnica (facts): lo que se ve arriba de la nota.
+DIFFICULTIES = ("facil", "moderada", "dificil", "experta")
+ROUTE_TYPES = ("ida-y-vuelta", "circular", "travesia", "solo-ida")
+# Información práctica (bloque "info"): cada campo es opcional.
+INFO_FIELDS = ("how_to_get", "parking", "permits", "costs", "water", "signal", "safety")
+MAX_FAQ = 20
+
 MAX_BLOCKS = 200
 MAX_POINTS = 60
 MAX_TRACKS = 10
@@ -252,6 +259,24 @@ def _clean_block(raw, i: int, point_ids: set, track_ids: set) -> dict:
         if track not in track_ids:
             _bad(f"{where}: el recorrido «{track}» no está en el mapa")
         return {"type": "gpx", "track": track}
+    if kind == "info":
+        info = {f: _text(raw.get(f), f"{where}: {f}", max_len=600) for f in INFO_FIELDS}
+        if not any(info.values()):
+            _bad(f"{where}: la información práctica está vacía")
+        return {"type": "info", **info}
+    if kind == "faq":
+        items = raw.get("items")
+        if not isinstance(items, list) or not 1 <= len(items) <= MAX_FAQ:
+            _bad(f"{where}: las preguntas frecuentes llevan entre 1 y {MAX_FAQ}")
+        clean = []
+        for j, it in enumerate(items):
+            if not isinstance(it, dict):
+                _bad(f"{where}, pregunta {j + 1}: inválida")
+            clean.append({
+                "q": _text(it.get("q"), f"{where}, pregunta {j + 1}", required=True, max_len=200),
+                "a": _text(it.get("a"), f"{where}, respuesta {j + 1}", required=True, max_len=1500),
+            })
+        return {"type": "faq", "items": clean}
     _bad(f"{where}: tipo desconocido")
 
 
@@ -263,6 +288,41 @@ def clean_blocks(raw, map_: dict | None) -> list[dict]:
     point_ids = {p["id"] for p in (map_ or {}).get("points", [])}
     track_ids = {t["id"] for t in (map_ or {}).get("tracks", [])}
     return [_clean_block(b, i, point_ids, track_ids) for i, b in enumerate(raw)]
+
+
+def clean_facts(raw) -> dict | None:
+    """La ficha técnica. Todo opcional; vacía, None."""
+    if raw is None:
+        return None
+    if not isinstance(raw, dict):
+        _bad("Ficha técnica inválida")
+    difficulty = raw.get("difficulty") or None
+    if difficulty is not None and difficulty not in DIFFICULTIES:
+        _bad(f"Dificultad inválida: {', '.join(DIFFICULTIES)}")
+    route_type = raw.get("route_type") or None
+    if route_type is not None and route_type not in ROUTE_TYPES:
+        _bad(f"Tipo de recorrido inválido: {', '.join(ROUTE_TYPES)}")
+    facts = {
+        "difficulty": difficulty,
+        "duration": _text(raw.get("duration"), "la duración", max_len=40),
+        "route_type": route_type,
+        "season": _text(raw.get("season"), "la mejor época", max_len=60),
+    }
+    return facts if any(facts.values()) else None
+
+
+def _publish_at(value) -> datetime | None:
+    """Cuándo se publica (o se publicó): para programar una nota o corregir
+    su fecha. Vacío: al publicarla."""
+    if value in (None, ""):
+        return None
+    if not isinstance(value, str):
+        _bad("Fecha de publicación inválida")
+    try:
+        when = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        _bad("Fecha de publicación inválida")
+    return when if when.tzinfo else when.replace(tzinfo=timezone.utc)
 
 
 def clean_post(raw: dict) -> dict:
@@ -291,20 +351,28 @@ def clean_post(raw: dict) -> dict:
         "featured": bool(raw.get("featured", False)),
         "map": map_,
         "blocks": clean_blocks(raw.get("blocks"), map_),
+        "facts": clean_facts(raw.get("facts")),
+        "author": _text(raw.get("author"), "el autor", max_len=80),
+        "publish_at": _publish_at(raw.get("publish_at")),
     }
 
 
 def apply(post, data: dict, now: datetime | None = None):
     """Le pone a la nota los campos de clean_post. La fecha de publicación
     queda la primera vez que se publica (pasarla a borrador y volver a
-    publicarla no la cambia)."""
+    publicarla no la cambia), salvo que venga publish_at: esa fecha (una
+    futura la programa: no se ve hasta entonces, _published en el router)."""
     now = now or datetime.now(timezone.utc)
+    data = dict(data)
+    publish_at = data.pop("publish_at", None)
     is_new = post.id is None
     for field, value in data.items():
         setattr(post, field, value)
     if not is_new:
         post.updated_at = now
-    if post.status == "published" and post.published_at is None:
+    if publish_at is not None:
+        post.published_at = publish_at
+    elif post.status == "published" and post.published_at is None:
         post.published_at = now
     return post
 
@@ -363,10 +431,12 @@ def image_ids(post) -> set[str]:
 def reading_minutes(post) -> int:
     words = 0
     for b in post.blocks:
-        for field in ("text", "title", "caption"):
+        for field in ("text", "title", "caption", *INFO_FIELDS):
             if isinstance(b.get(field), str):
                 words += len(b[field].split())
-        words += sum(len(it.split()) for it in b.get("items", []) if isinstance(it, str))
+        for it in b.get("items", []):
+            texts = [it] if isinstance(it, str) else [it.get("q"), it.get("a")] if isinstance(it, dict) else []
+            words += sum(len(t.split()) for t in texts if isinstance(t, str))
     return max(1, round(words / WORDS_PER_MINUTE))
 
 
@@ -386,4 +456,10 @@ def summary(post) -> dict:
         "reading_minutes": reading_minutes(post),
         "points_count": len(map_.get("points", [])),
         "has_map": bool(map_),
+        # La ficha técnica y el primer recorrido: para las tarjetas y los
+        # filtros del inicio (dificultad, distancia).
+        "facts": getattr(post, "facts", None),
+        "author": getattr(post, "author", None),
+        "distance_km": (map_.get("tracks") or [{}])[0].get("distance_km"),
+        "elevation_gain": (map_.get("tracks") or [{}])[0].get("elevation_gain"),
     }

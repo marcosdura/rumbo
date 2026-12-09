@@ -23,8 +23,12 @@ const getPost = cache((slug: string) =>
   nullIfNotFound(api.get<BlogPostData>(`/blog/posts/${encodeURIComponent(slug)}`, { next: { revalidate } }).then(r => r.data)),
 )
 
+// La imagen al compartir: la tapa; sin tapa, la que arma el sitio con el
+// título y el mapa (app/blog/[slug]/compartir).
 const coverUrl = (post: BlogPostData) =>
-  post.cover_image ? shareImageUrl(process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME, post.cover_image) : undefined
+  post.cover_image
+    ? shareImageUrl(process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME, post.cover_image)
+    : `${SITE_URL}/blog/${encodeURIComponent(post.slug)}/compartir`
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params
@@ -52,6 +56,16 @@ export default async function BlogPostPage({ params }: Props) {
   if (!post) notFound()
 
   const image = coverUrl(post)
+  // Las preguntas frecuentes, como Google las muestra en los resultados.
+  const faqItems = post.blocks.flatMap(b => (b.type === "faq" ? b.items : []))
+  const faq = faqItems.length ? {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: faqItems.map(it => ({
+      "@type": "Question", name: cleanText(it.q),
+      acceptedAnswer: { "@type": "Answer", text: cleanText(it.a) },
+    })),
+  } : null
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
@@ -62,14 +76,16 @@ export default async function BlogPostPage({ params }: Props) {
     datePublished: post.published_at,
     dateModified: post.updated_at ?? post.published_at,
     inLanguage: "es-UY",
-    author: { "@type": "Organization", name: "Rumbo", url: `${SITE_URL}/` },
+    author: post.author
+      ? { "@type": "Person", name: cleanText(post.author) }
+      : { "@type": "Organization", name: "Rumbo", url: `${SITE_URL}/` },
     publisher: { "@type": "Organization", name: "Rumbo", logo: { "@type": "ImageObject", url: `${SITE_URL}/RumboLogo.png` } },
     ...(post.region ? { contentLocation: { "@type": "Place", name: cleanText(post.region) } } : {}),
   }
 
   return (
     <>
-      <JsonLd data={[jsonLd, breadcrumb([
+      <JsonLd data={[jsonLd, ...(faq ? [faq] : []), breadcrumb([
         { name: "Blog", path: "/blog" },
         { name: categoryLabel(post.category), path: `/blog?categoria=${post.category}` },
         { name: post.title, path: `/blog/${slug}` },

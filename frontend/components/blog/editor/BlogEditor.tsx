@@ -10,11 +10,13 @@ import { useSession } from "next-auth/react"
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import ConfirmModal from "@/components/ui/ConfirmModal"
 import { api, ApiError } from "@/lib/api"
-import { BLOG_CATEGORIES, type BlogCategory, type BlogPostData } from "@/lib/blog"
+import { BLOG_CATEGORIES, DIFFICULTIES, ROUTE_TYPES, type BlogCategory, type BlogPostData, type Difficulty, type RouteType } from "@/lib/blog"
 import {
-  draftSpotIds, effectiveSlug, emptyDraft, fromSaved, sameContent, toPayload,
-  type BlogStatus, type Draft, type SavedPost, type SpotLabel,
+  clearLocalDraft, draftSpotIds, effectiveSlug, emptyDraft, fromLocalInput, fromSaved, localDraftKey, readLocalDraft,
+  sameContent, toPayload, writeLocalDraft,
+  type BlogStatus, type Draft, type LocalDraft, type SavedPost, type SpotLabel,
 } from "@/lib/blogEditor"
+import { parseDate, publishedLabel } from "@/lib/blog"
 import BlogArticle from "../BlogArticle"
 import BlockEditor from "./BlockEditor"
 import ImageField from "./ImageField"
@@ -56,6 +58,9 @@ export default function BlogEditor({ postId: initialId }: { postId: number | nul
   const [deleting, setDeleting] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [preview, setPreview] = useState<{ data: BlogPostData | null; error: string | null; missing: number[] }>({ data: null, error: null, missing: [] })
+  // Lo que había quedado sin guardar en este navegador (guardado automático).
+  const [recovered, setRecovered] = useState<LocalDraft | null>(null)
+  const [previewLink, setPreviewLink] = useState<string | null>(null)
 
   const update = useCallback((fn: (d: Draft) => Draft) => { setDraft(fn); setNotice(null) }, [])
   const addSpot = useCallback((spot: SpotLabel) => setSpots(prev => ({ ...prev, [String(spot.id)]: spot })), [])
@@ -65,7 +70,22 @@ export default function BlogEditor({ postId: initialId }: { postId: number | nul
     setDraft(d)
     setSaved({ draft: d, slug: post.slug, status: post.status, published_at: post.published_at })
     setSpots(prev => ({ ...prev, ...post.spots }))
+    offerRecovery(d)
   }
+
+  // Si en este navegador quedó algo sin guardar distinto de lo guardado,
+  // se ofrece recuperarlo (no se reemplaza solo).
+  function offerRecovery(current: Draft) {
+    const local = readLocalDraft(localDraftKey(initialId))
+    if (local && !sameContent(local.draft, current)) setRecovered(local)
+  }
+
+  useEffect(() => {
+    if (initialId !== null) return
+    offerRecovery(emptyDraft())
+    // Solo al abrir una nota nueva.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   useEffect(() => {
     if (initialId === null || !token) return
@@ -73,9 +93,18 @@ export default function BlogEditor({ postId: initialId }: { postId: number | nul
       .then(({ data }) => loadSaved(data))
       .catch(e => setLoadError(e instanceof ApiError && e.status === 404 ? "Esta nota no existe (¿la borraron?)." : errorText(e, "No se pudo cargar la nota.")))
       .finally(() => setLoading(false))
+    // Se carga una vez por nota y sesión; loadSaved cambia en cada render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialId, token])
 
   const dirty = !sameContent(draft, saved.draft)
+  // Guardado automático en el navegador, un segundo después de cada cambio
+  // (no mientras se ofrece recuperar lo anterior: lo pisaría).
+  useEffect(() => {
+    if (!dirty || recovered) return
+    const timer = setTimeout(() => writeLocalDraft(localDraftKey(postId), draft), 1000)
+    return () => clearTimeout(timer)
+  }, [draft, dirty, postId, recovered])
   useEffect(() => {
     if (!dirty) return
     const warn = (e: BeforeUnloadEvent) => { e.preventDefault() }
@@ -122,6 +151,8 @@ export default function BlogEditor({ postId: initialId }: { postId: number | nul
       setDraft(next)
       setSaved({ draft: next, slug: data.slug, status: data.status, published_at: data.published_at })
       setSpots(prev => ({ ...prev, ...data.spots }))
+      clearLocalDraft(localDraftKey(postId))
+      setRecovered(null)
       if (postId === null) {
         setPostId(data.id)
         window.history.replaceState(null, "", `/admin/blog/${data.id}`)
@@ -129,8 +160,10 @@ export default function BlogEditor({ postId: initialId }: { postId: number | nul
       if (data.status === "published" || saved.status === "published") {
         await revalidate([data.slug, ...(saved.slug ? [saved.slug] : [])])
       }
+      const scheduledNow = data.status === "published" && !!data.published_at && parseDate(data.published_at).getTime() > Date.now()
       setNotice(
-        status === "published" && saved.status !== "published" ? "¡Publicada! Ya está en el blog."
+        scheduledNow ? `Programada: se publica el ${publishedLabel(data.published_at)}.`
+          : status === "published" && saved.status !== "published" ? "¡Publicada! Ya está en el blog."
           : status === "draft" && saved.status === "published" ? "Pasó a borrador: ya no se ve en el blog."
             : "Guardado.",
       )
@@ -138,6 +171,16 @@ export default function BlogEditor({ postId: initialId }: { postId: number | nul
       setSaveError(errorText(e, "No se pudo guardar. Intentá de nuevo."))
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function makePreviewLink(fresh = false) {
+    if (postId === null) return
+    try {
+      const { data } = await api.post<{ token: string }>(`/admin/blog/posts/${postId}/preview-link${fresh ? "?nuevo=1" : ""}`, undefined, { token })
+      setPreviewLink(`${window.location.origin}/blog/vista-previa/${data.token}`)
+    } catch (e) {
+      setSaveError(errorText(e, "No se pudo armar el link de vista previa."))
     }
   }
 
@@ -164,6 +207,9 @@ export default function BlogEditor({ postId: initialId }: { postId: number | nul
   const slug = effectiveSlug(draft)
   const slugChanged = saved.status === "published" && saved.slug !== null && slug !== saved.slug
   const isPublished = saved.status === "published"
+  // Publicada con fecha futura: todavía no se ve.
+  const isScheduled = isPublished && !!saved.published_at && parseDate(saved.published_at).getTime() > Date.now()
+  const willSchedule = !!draft.publishAt && new Date(fromLocalInput(draft.publishAt)!).getTime() > Date.now()
   const unavailable = draftSpotIds(draft).filter(id => spots[String(id)]?.available === false || preview.missing.includes(id))
   const tabs: { id: Tab; label: string }[] = [
     { id: "datos", label: "Datos" },
@@ -178,7 +224,7 @@ export default function BlogEditor({ postId: initialId }: { postId: number | nul
         <div className="be-top-title">
           <Link href="/admin?tab=blog" className="be-back">← Notas</Link>
           <h1>{draft.title.trim() || "Nota nueva"}</h1>
-          <span className={`be-status is-${saved.status}`}>{isPublished ? "Publicada" : "Borrador"}</span>
+          <span className={`be-status is-${isScheduled ? "scheduled" : saved.status}`}>{isScheduled ? "Programada" : isPublished ? "Publicada" : "Borrador"}</span>
           {dirty && <span className="be-dirty">Cambios sin guardar</span>}
         </div>
         <div className="be-top-actions">
@@ -191,11 +237,18 @@ export default function BlogEditor({ postId: initialId }: { postId: number | nul
           {isPublished ? (
             <button type="button" className="be-btn is-quiet" onClick={() => save("draft")} disabled={saving}>Pasar a borrador</button>
           ) : (
-            <button type="button" className="be-btn is-primary" onClick={() => save("published")} disabled={saving}>Publicar</button>
+            <button type="button" className="be-btn is-primary" onClick={() => save("published")} disabled={saving}>{willSchedule ? "Programar" : "Publicar"}</button>
           )}
         </div>
       </header>
 
+      {recovered && (
+        <div className="be-msg is-warn be-recover" role="status">
+          <span>Quedaron cambios sin guardar del {new Date(recovered.at).toLocaleString("es-UY", { dateStyle: "short", timeStyle: "short" })}.</span>
+          <button type="button" className="be-btn" onClick={() => { setDraft(recovered.draft); setRecovered(null) }}>Recuperarlos</button>
+          <button type="button" className="be-btn is-quiet" onClick={() => { clearLocalDraft(localDraftKey(postId)); setRecovered(null) }}>Descartar</button>
+        </div>
+      )}
       {(saveError || preview.error || notice) && (
         <div className="be-messages">
           {saveError && <p className="be-msg is-error" role="alert">✕ {saveError}</p>}
@@ -259,6 +312,69 @@ export default function BlogEditor({ postId: initialId }: { postId: number | nul
             </label>
           </section>
           <section className="be-card">
+            <h2 className="be-h2">Ficha técnica</h2>
+            <p className="be-hint">Sale arriba de la nota, con la distancia y el desnivel del recorrido (esos salen solos del GPX). Todo opcional.</p>
+            <div className="be-grid2">
+              <label className="be-field">
+                <span>Dificultad</span>
+                <select className="be-input" value={draft.facts.difficulty ?? ""}
+                  onChange={e => update(d => ({ ...d, facts: { ...d.facts, difficulty: (e.target.value || null) as Difficulty | null } }))}>
+                  <option value="">—</option>
+                  {(Object.keys(DIFFICULTIES) as Difficulty[]).map(k => <option key={k} value={k}>{DIFFICULTIES[k]}</option>)}
+                </select>
+              </label>
+              <label className="be-field">
+                <span>Recorrido</span>
+                <select className="be-input" value={draft.facts.route_type ?? ""}
+                  onChange={e => update(d => ({ ...d, facts: { ...d.facts, route_type: (e.target.value || null) as RouteType | null } }))}>
+                  <option value="">—</option>
+                  {(Object.keys(ROUTE_TYPES) as RouteType[]).map(k => <option key={k} value={k}>{ROUTE_TYPES[k]}</option>)}
+                </select>
+              </label>
+              <label className="be-field">
+                <span>Duración</span>
+                <input className="be-input" value={draft.facts.duration ?? ""} maxLength={40} placeholder="2 días, 5 h…"
+                  onChange={e => update(d => ({ ...d, facts: { ...d.facts, duration: e.target.value || null } }))} />
+              </label>
+              <label className="be-field">
+                <span>Mejor época</span>
+                <input className="be-input" value={draft.facts.season ?? ""} maxLength={60} placeholder="Noviembre a abril"
+                  onChange={e => update(d => ({ ...d, facts: { ...d.facts, season: e.target.value || null } }))} />
+              </label>
+            </div>
+          </section>
+          <section className="be-card">
+            <h2 className="be-h2">Autor y publicación</h2>
+            <div className="be-grid2">
+              <label className="be-field">
+                <span>Autor</span>
+                <input className="be-input" value={draft.author} maxLength={80} placeholder="Vacío: Rumbo"
+                  onChange={e => update(d => ({ ...d, author: e.target.value }))} />
+              </label>
+              <label className="be-field">
+                <span>Fecha de publicación</span>
+                <input className="be-input" type="datetime-local" value={draft.publishAt}
+                  onChange={e => update(d => ({ ...d, publishAt: e.target.value }))} />
+                <small className="be-hint">{willSchedule ? "Futura: al tocar «Programar» queda programada y sale sola ese día." : "Vacía: la de cuando se publica. Hora de Uruguay."}</small>
+              </label>
+            </div>
+          </section>
+          {postId !== null && !isPublished && (
+            <section className="be-card">
+              <h2 className="be-h2">Mostrarla antes de publicar</h2>
+              <p className="be-hint">Un link para que alguien la lea sin entrar al admin (no aparece en el blog ni en Google).</p>
+              {previewLink ? (
+                <div className="be-inline">
+                  <input className="be-input" value={previewLink} readOnly aria-label="Link de vista previa" onFocus={e => e.target.select()} />
+                  <button type="button" className="be-btn" onClick={() => navigator.clipboard?.writeText(previewLink).catch(() => {})}>Copiar</button>
+                  <button type="button" className="be-btn is-quiet" onClick={() => makePreviewLink(true)}>Cambiarlo</button>
+                </div>
+              ) : (
+                <button type="button" className="be-btn" onClick={() => makePreviewLink()}>🔗 Link de vista previa</button>
+              )}
+            </section>
+          )}
+          <section className="be-card">
             <h2 className="be-h2">Foto de tapa</h2>
             <p className="be-hint">Sale arriba de la nota, en su tarjeta y al compartir el link. Horizontal, mejor.</p>
             <ImageField value={draft.cover_image} onChange={cover_image => update(d => ({ ...d, cover_image }))} label="Subir tapa" />
@@ -281,7 +397,7 @@ export default function BlogEditor({ postId: initialId }: { postId: number | nul
           {preview.data ? (
             <>
               <p className="be-hint be-preview-note">Así se va a ver{preview.error ? " (la última versión que se pudo armar)" : ""}. Para verla como en el celular, achicá la ventana.</p>
-              <BlogArticle post={preview.data} />
+              <BlogArticle post={preview.data} preview />
             </>
           ) : (
             <p className="be-state">{preview.error ? `Todavía no se puede armar: ${preview.error}` : "Armando la vista previa…"}</p>

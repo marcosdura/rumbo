@@ -2,7 +2,7 @@
 // destacada es más grande (foto al costado en la compu).
 import Link from "next/link"
 import Pill from "@/components/ui/Pill"
-import { BLOG_CATEGORIES, categoryLabel, publishedLabel, readingLabel, type BlogSummary } from "@/lib/blog"
+import { BLOG_CATEGORIES, DIFFICULTIES, categoryLabel, publishedLabel, readingLabel, type BlogSummary } from "@/lib/blog"
 import BlogImage from "./BlogImage"
 
 export default function BlogCard({ post, featured = false, priority = false }: {
@@ -31,6 +31,9 @@ export default function BlogCard({ post, featured = false, priority = false }: {
           <Pill variant="green" size="sm">{emoji} {categoryLabel(post.category)}</Pill>
           {post.has_map && post.points_count > 0 && <Pill variant="white" size="sm">🗺️ {post.points_count} puntos</Pill>}
           {post.region && <Pill variant="muted" size="sm">📍 {post.region}</Pill>}
+          {/* Lo que se mira para elegir una ruta: distancia y dificultad. */}
+          {post.distance_km ? <Pill variant="white" size="sm">📏 {post.distance_km.toLocaleString("es-UY", { maximumFractionDigits: 1 })} km</Pill> : null}
+          {post.facts?.difficulty && <Pill variant="white" size="sm">🧭 {DIFFICULTIES[post.facts.difficulty]}</Pill>}
         </div>
         <h3 className="blog-card-title">{post.title}</h3>
         {post.summary && <p className="blog-card-summary">{post.summary}</p>}

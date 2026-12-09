@@ -44,3 +44,32 @@ describe("La página de una nota", () => {
     fail = null
   })
 })
+
+describe("Para Google y al compartir", () => {
+  it("sin tapa, la imagen que arma el sitio con el título y el mapa", async () => {
+    const original = { ...nota }
+    Object.assign(nota, { cover_image: null })
+    try {
+      const meta = await generateMetadata({ params: Promise.resolve({ slug: "refugios" }) })
+      const og = meta.openGraph as { images: { url: string }[] }
+      expect(og.images[0].url).toMatch(/\/blog\/refugios\/compartir$/)
+    } finally {
+      Object.assign(nota, original)
+    }
+  })
+
+  it("las preguntas frecuentes y el autor van en el marcado", async () => {
+    const original = { ...nota }
+    Object.assign(nota, { author: "Marcos", blocks: [{ type: "faq", items: [{ q: "¿Hay que reservar?", a: "En temporada, sí." }] }] })
+    try {
+      // Lo que la página le pasa a <JsonLd> (el primer hijo).
+      const page = await BlogPostPage({ params: Promise.resolve({ slug: "refugios" }) }) as unknown as { props: { children: { props: { data: Record<string, unknown>[] } }[] } }
+      const data = page.props.children[0].props.data as Record<string, any>[]  // eslint-disable-line @typescript-eslint/no-explicit-any
+      const faq = data.find(d => d["@type"] === "FAQPage")
+      expect(faq!.mainEntity[0]).toMatchObject({ "@type": "Question", name: "¿Hay que reservar?", acceptedAnswer: { text: "En temporada, sí." } })
+      expect(data.find(d => d["@type"] === "BlogPosting")!.author).toEqual({ "@type": "Person", name: "Marcos" })
+    } finally {
+      Object.assign(nota, original)
+    }
+  })
+})
