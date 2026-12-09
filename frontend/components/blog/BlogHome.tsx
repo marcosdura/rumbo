@@ -2,8 +2,9 @@
 
 // El inicio del blog. Arriba, una portada como la del inicio de Rumbo, con
 // el buscador. Debajo, las categorías como tarjetas para entrar a cada una.
-// Sin filtros: la nota destacada, una sección por categoría (las últimas
-// notas de cada una), las zonas y "seguinos". Con un filtro o una búsqueda:
+// Sin filtros: "Lo más nuevo" (tres columnas, la destacada primero), una
+// sección por categoría (las siguientes de cada una), las zonas y
+// "seguinos". Con un filtro o una búsqueda:
 // la grilla con lo que coincide, de a PAGE ("Ver más").
 //
 // Filtrar no vuelve a pedir nada: las notas ya vinieron todas. La categoría
@@ -38,7 +39,11 @@ export default function BlogHome({ posts, initialCategory = null }: { posts: Blo
 
   const filtering = !!(active || q.trim() || region || difficulty)
   const visible = filterPosts(posts, { category: active, q, region, difficulty })
+  // Lo más nuevo: la destacada primero y las siguientes, en una fila de tres
+  // (antes la destacada iba sola en una tarjeta grande).
   const { featured, rest } = splitFeatured(posts)
+  const latest = [...(featured ? [featured] : []), ...rest].slice(0, PER_SECTION)
+  const afterLatest = rest.filter(p => !latest.includes(p))
   const page = visible.slice(0, shown)
 
   function choose(slug: BlogCategory | null) {
@@ -146,16 +151,17 @@ export default function BlogHome({ posts, initialCategory = null }: { posts: Blo
               </section>
             ) : (
               <>
-                {featured && (
-                  <section aria-label="Destacada" className="blog-featured">
-                    <BlogCard post={featured} featured priority />
-                  </section>
-                )}
+                <section className="blog-section blog-latest" aria-labelledby="blog-latest-title">
+                  <h2 id="blog-latest-title" className="blog-section-title">Lo más nuevo</h2>
+                  <div className="blog-grid">
+                    {latest.map((p, i) => <BlogCard key={p.slug} post={p} priority={i === 0} />)}
+                  </div>
+                </section>
 
-                {/* Una sección por categoría: lo último de cada una (sin
-                    repetir la destacada). */}
+                {/* Una sección por categoría: las siguientes de cada una (sin
+                    repetir las de "Lo más nuevo"). */}
                 {categories.map(c => {
-                  const items = rest.filter(p => p.category === c.slug)
+                  const items = afterLatest.filter(p => p.category === c.slug)
                   if (items.length === 0) return null
                   return (
                     <section key={c.slug} className="blog-section" aria-labelledby={`blog-sec-${c.slug}`}>

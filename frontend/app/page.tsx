@@ -8,6 +8,7 @@ import Navbar from "@/components/layout/Navbar"
 import HeroHeader from "@/components/layout/HeroHeader"
 import SpotSection from "@/components/spots/SpotSection"
 import SearchBar from "@/components/spots/SearchBar"
+import ActivityPills from "@/components/spots/ActivityPills"
 import AddPlaceInvite from "@/components/spots/AddPlaceInvite"
 import HomeGuides from "@/components/blog/HomeGuides"
 import ReloadButton from "@/components/ui/ReloadButton"
@@ -102,6 +103,11 @@ export default async function Home() {
             que viene después en la página tapaba las listas del buscador. */}
         <div className="fade-up fade-up-3" style={{ display: "flex", justifyContent: "center", position: "relative", zIndex: 2 }}>
           <SearchBar hero />
+        </div>
+
+        {/* Accesos por actividad: pills que se deslizan de costado. */}
+        <div className="fade-up fade-up-3">
+          <ActivityPills />
         </div>
 
         {/* Invitación a sumar un lugar, con el mismo botón de la barra. */}

@@ -13,20 +13,22 @@
 
 /* ─── Inicio ─────────────────────────────────────────────────────────────── */
 
-/* La portada: verde, como la del inicio de Rumbo, con el buscador. */
+/* La portada: el mismo verde que el Navbar (horizontal, --navbar-gradient),
+   así empalman sin corte; centrada como la de la home, con el buscador. */
 .blog-hero {
-  background: linear-gradient(160deg, var(--primary-dark) 0%, var(--primary) 70%, #40916c 100%);
-  color: #fff; padding: 48px 0 40px;
+  background: var(--navbar-gradient);
+  color: #fff; padding: 44px 0 40px; text-align: center;
 }
+body:has(.blog-hero) .navbar-root { border-bottom-color: transparent; }
 /* Mismo ancho y margen que el contenido de abajo (.blog-page). */
 .blog-hero-inner { max-width: 1200px; margin: 0 auto; padding: 0 24px; box-sizing: border-box; }
 .blog-hero-kicker { margin: 0 0 10px; font-size: 11px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: #b7e4c7; }
 .blog-home-title {
   font-family: var(--font-dm-sans), sans-serif;
-  font-size: 40px; line-height: 1.15; font-weight: 700; margin: 0; color: #fff; max-width: 760px;
+  font-size: 40px; line-height: 1.15; font-weight: 700; margin: 0 auto; color: #fff; max-width: 760px;
 }
-.blog-home-intro { font-size: 16px; color: #d8f3dc; margin: 10px 0 0; line-height: 1.6; max-width: 640px; }
-.blog-hero-search { margin-top: 22px; max-width: 560px; }
+.blog-home-intro { font-size: 16px; color: #d8f3dc; margin: 10px auto 0; line-height: 1.6; max-width: 640px; }
+.blog-hero-search { margin: 22px auto 0; max-width: 560px; }
 .blog-hero-search .blog-search-input { width: 100%; box-sizing: border-box; border: none; padding: 14px 18px; border-radius: 999px; box-shadow: 0 8px 24px rgba(0,0,0,0.15); font: inherit; font-size: 15px; background: #fff; color: #1b1b19; }
 .blog-hero-search .blog-search-input:focus { outline: 3px solid rgba(183, 228, 199, 0.7); }
 .blog-hero-stats { margin: 12px 0 0; font-size: 13px; color: #b7e4c7; font-weight: 600; }
@@ -61,7 +63,7 @@
 .blog-cat-desc { grid-area: desc; font-size: 12px; color: var(--muted-strong); line-height: 1.4; }
 .blog-cat-count { grid-area: count; font-size: 11px; font-weight: 700; color: var(--primary); margin-top: 2px; }
 
-.blog-featured { margin-bottom: 8px; }
+.blog-latest { margin-top: 0; }
 .blog-section { margin-top: 36px; }
 .blog-section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
 .blog-section > .blog-section-title { margin-bottom: 14px; }
@@ -94,9 +96,11 @@
 .blog-more { display: flex; justify-content: center; margin-top: 24px; }
 .blog-empty a { color: var(--primary); font-weight: 600; }
 
+/* Tres columnas en la compu, dos en la tablet, una en el celular. */
 .blog-grid {
-  display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 20px;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px;
 }
+@media (max-width: 999px) { .blog-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* "Del blog" en el inicio de Rumbo (HomeGuides). */
 .home-guides { padding-top: 32px; font-family: var(--font-dm-sans), sans-serif; }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import type { BlogSummary } from "@/lib/blog"
 
 vi.mock("next-cloudinary", () => ({ CldImage: () => null }))
@@ -15,10 +15,12 @@ const posts = [card("a", "rutas"), card("b", "consejos", true), card("c", "rutas
 const titles = () => screen.getAllByRole("heading", { level: 3 }).map(h => h.textContent)
 
 describe("Inicio del blog", () => {
-  it("la destacada primero y después el resto", () => {
+  it("«Lo más nuevo» en tres columnas, con la destacada primero", () => {
     render(<BlogHome posts={posts} />)
-    expect(titles()).toEqual(["Nota b", "Nota a", "Nota c"])
-    expect(screen.getByRole("link", { name: /Nota b/ }).className).toContain("is-featured")
+    const latest = screen.getByRole("region", { name: "Lo más nuevo" })
+    expect(within(latest).getAllByRole("heading", { level: 3 }).map(h => h.textContent)).toEqual(["Nota b", "Nota a", "Nota c"])
+    // Ya no hay una tarjeta grande.
+    expect(document.querySelector(".blog-card.is-featured")).toBeNull()
   })
 
   it("las categorías como tarjetas: filtran y dejan el link para compartir", () => {
@@ -32,11 +34,12 @@ describe("Inicio del blog", () => {
     expect(window.location.search).toBe("")
   })
 
-  it("sin filtros: una sección por categoría, sin repetir la destacada", () => {
-    render(<BlogHome posts={posts} />)
+  it("después, una sección por categoría sin repetir las de «Lo más nuevo»", () => {
+    const five = [...posts, card("d", "rutas"), card("e", "consejos")]
+    render(<BlogHome posts={five} />)
     expect(screen.getByRole("heading", { level: 2, name: /Rutas/ })).toBeTruthy()
-    // La de Consejos es la destacada: su sección queda vacía y no aparece.
-    expect(screen.queryByRole("heading", { level: 2, name: /^💡 Consejos/ })).toBeNull()
+    expect(screen.getByRole("heading", { level: 2, name: /Consejos/ })).toBeTruthy()
+    expect(titles()).toEqual(["Nota b", "Nota a", "Nota c", "Nota d", "Nota e"])
   })
 
   it("solo las categorías que tienen notas", () => {
@@ -71,8 +74,8 @@ describe("Con muchas notas", () => {
 
   it("cada sección muestra 3; «Ver las N» lleva a todas, de a 12", () => {
     render(<BlogHome posts={many} />)
-    // La destacada + 3 de la sección Rutas.
-    expect(titles()).toHaveLength(4)
+    // Las 3 de «Lo más nuevo» + las 3 siguientes de la sección Rutas.
+    expect(titles()).toHaveLength(6)
     fireEvent.click(screen.getByRole("button", { name: "Ver las 16 →" }))
     expect(titles()).toHaveLength(12)
     fireEvent.click(screen.getByRole("button", { name: "Ver más notas (4)" }))

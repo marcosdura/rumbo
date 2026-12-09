@@ -1,6 +1,9 @@
 @import "tailwindcss";
 
 :root {
+  /* El verde del Navbar, horizontal: lo repite la portada del blog para
+     empalmar sin corte (components/layout/Navbar.jsx, blog.css). */
+  --navbar-gradient: linear-gradient(90deg, var(--primary-dark) 0%, var(--primary) 65%, #40916c 100%);
   --background: #f5f4f0;
   --foreground: #1b1b19;
 

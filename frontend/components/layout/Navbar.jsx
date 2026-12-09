@@ -57,7 +57,10 @@ function Navbar() {
       <style>{`
         .navbar-root {
           font-family: var(--font-dm-sans), sans-serif;
-          background: linear-gradient(160deg, var(--primary-dark) 0%, var(--primary) 65%, #40916c 100%);
+          /* Horizontal (en 77 px de alto el de 160° ya lo era casi): así una
+             portada debajo con el mismo degradado (la del blog) empalma sin
+             que se note el corte. */
+          background: var(--navbar-gradient);
           border-bottom: 1px solid rgba(255,255,255,0.08);
           position: sticky;
           top: 0;
