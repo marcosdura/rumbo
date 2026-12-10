@@ -7,6 +7,7 @@ import { DEPARTMENTS } from "@/components/agregar-lugar/constants"
 import { slugify } from "@/lib/slugify"
 import { SITE_URL } from "@/lib/site"
 import { breadcrumb, socialMetadata } from "@/lib/seo"
+import { shownText } from "@/lib/searchFilters"
 
 export type Activity = { slug: string; name: string; emoji: string; intro: string }
 
@@ -137,7 +138,7 @@ export function searchMetadata(params: Record<string, string | string[] | undefi
   const q = one(params.q)?.trim()
   return {
     title: nearName ? `${activity ? activity.name : "Lugares"} cerca de ${nearName} | Rumbo`
-      : q ? `Buscar «${q}» | Rumbo`
+      : q ? `Buscar «${shownText(q)}» | Rumbo`
       : activity || department ? `Buscar: ${placesHeading(activity, department)} | Rumbo` : "Buscar lugares | Rumbo",
     robots: { index: false, follow: true },
   }

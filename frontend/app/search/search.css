@@ -43,6 +43,9 @@
 @media (min-width: 1025px) {
   .search-list-panel, .search-map-panel { width: 50%; max-width: 700px; flex-shrink: 1; min-width: 0; }
 }
+/* Un texto buscado sin espacios (pegado, o desde la URL) se salía del panel. */
+.search-title { overflow-wrap: anywhere; min-width: 0; }
+.search-chip { overflow-wrap: anywhere; max-width: 100%; }
 /* Por encima de la lista: las dos animan (fade-up) y la lista, que viene
    después, tapaba el menú de Ordenar. */
 .search-header { padding: 36px 24px 0; flex-shrink: 0; position: relative; z-index: 5; }

@@ -20,7 +20,7 @@ import type { SurfFilterState } from "../../lib/surf-filters"
 import type { ClimbingFilterState } from "../../lib/climbing-filters"
 import type { CampingFilterState } from "../../lib/camping-filters"
 import {
-  CODECS, PRACTICAL_FILTERS, filterChips, hasFilterPanel, isPracticalOn, listQuery, sortOf, sortOptions,
+  CODECS, PRACTICAL_FILTERS, apiParams, shownText, filterChips, hasFilterPanel, isPracticalOn, listQuery, sortOf, sortOptions,
   withPanelFilters, withPractical, withSort, withoutActivity, withoutFilters, withoutNear, withoutPair, widerSearch, widerLabel,
   type FilterActivity,
 } from "../../lib/searchFilters"
@@ -192,7 +192,7 @@ export default function SearchPage({ initial = null }: { initial?: InitialResult
     // Pines del mapa: mismos filtros, sin paginar — no se vuelve a pedir
     // cuando el usuario aprieta "Cargar más" en la lista, ya tiene todo.
     // Si falla, el mapa se queda vacío (degrada solo, no bloquea la lista).
-    const mapParams = new URLSearchParams(searchParams)
+    const mapParams = apiParams(searchParams)
     mapParams.delete("sort")
     api.get<SpotListItem[]>(`/spots/pins?${mapParams.toString()}`, { signal: controller.signal })
       .then(({ data }) => setMapSpots(Array.isArray(data) ? data : []))
@@ -242,7 +242,7 @@ export default function SearchPage({ initial = null }: { initial?: InitialResult
     : "Todos los lugares"
   const nearName = locality?.name ?? near.replace(/-/g, " ")
   const title = near ? `${activity || "Lugares"} cerca de ${nearName}`
-    : q ? (activity || department ? `${baseTitle}: «${q}»` : `«${q}»`) : baseTitle
+    : q ? (activity || department ? `${baseTitle}: «${shownText(q)}»` : `«${shownText(q)}»`) : baseTitle
 
   const canFilter = !!panelActivity
 
@@ -326,8 +326,8 @@ export default function SearchPage({ initial = null }: { initial?: InitialResult
                 )}
                 {q && (
                   <span className="search-chip is-dark">
-                    🔎 «{q}»
-                    <button aria-label={`Quitar «${q}»`} onClick={() => go(withoutPair(searchParams, "q", q))}>✕</button>
+                    🔎 «{shownText(q)}»
+                    <button aria-label={`Quitar «${shownText(q)}»`} onClick={() => go(withoutPair(searchParams, "q", q))}>✕</button>
                   </span>
                 )}
                 {panelChips.map(chip => (

@@ -19,6 +19,16 @@ export interface ApiResult<T> {
   totalCount: number | null
 }
 
+// El detail de FastAPI es un texto, salvo cuando un dato no pasa la
+// validación (422): ahí es una lista de objetos, y mostrarlo tal cual
+// quedaba "[object Object]" en pantalla.
+export const INVALID_DATA_MESSAGE = "Algún dato no es válido. Revisalo e intentá de nuevo."
+function detailMessage(detail: unknown): string {
+  if (typeof detail === "string") return detail
+  if (detail == null) return ""
+  return INVALID_DATA_MESSAGE
+}
+
 type Method = "GET" | "POST" | "PATCH" | "PUT" | "DELETE"
 
 export interface ApiOptions {
@@ -84,7 +94,7 @@ async function request<T>(path: string, method: Method, opts: ApiOptions = {}): 
     let detail = ""
     try {
       const errBody = await res.json()
-      detail = errBody?.detail ?? ""
+      detail = detailMessage(errBody?.detail)
     } catch {
       // respuesta sin JSON (ej. 502 de un proxy) — se usa el fallback de abajo
     }

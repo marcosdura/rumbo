@@ -184,8 +184,25 @@ export const PAGE_SIZE = 24
 // Lo que se le pide a GET /spots: lo mismo que la URL, con el orden siempre
 // explícito y la tanda. Lo comparten el servidor (la primera tanda viene
 // con la página) y el navegador ("Cargar más", y al cambiar los filtros).
-export function listQuery(p: URLSearchParams, offset = 0): string {
+// Lo que acepta GET /spots en q y near: un texto más largo (pegado, o
+// escrito en la URL) era un 422 y la búsqueda terminaba en error.
+export const TEXT_PARAM_MAX = 80
+// El texto buscado como se muestra (título y chip): uno larguísimo, cortado.
+export function shownText(text: string, max = 40): string {
+  return text.length > max ? `${text.slice(0, max).trimEnd()}…` : text
+}
+
+export function apiParams(p: URLSearchParams): URLSearchParams {
   const params = new URLSearchParams(p)
+  for (const key of ["q", "near"]) {
+    const v = params.get(key)
+    if (v && v.length > TEXT_PARAM_MAX) params.set(key, v.slice(0, TEXT_PARAM_MAX))
+  }
+  return params
+}
+
+export function listQuery(p: URLSearchParams, offset = 0): string {
+  const params = apiParams(p)
   params.set("sort", sortOf(p))
   params.set("limit", String(PAGE_SIZE))
   params.set("offset", String(offset))

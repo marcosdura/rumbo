@@ -3,7 +3,7 @@ import {
   CAMPING_CODEC, CLIMBING_CODEC, KAYAK_CODEC, SURF_CODEC, TREKKING_CODEC,
   filterChips, listQuery, sortOf, toSearchParams, withPanelFilters, withPractical, withSort, withoutActivity, withoutFilters,
 } from "./searchFilters"
-import { sortOptions, widerSearch, widerLabel, withoutNear } from "./searchFilters"
+import { TEXT_PARAM_MAX, apiParams, sortOptions, widerSearch, widerLabel, withoutNear } from "./searchFilters"
 import { CAMPING_AMENITY_GROUPS } from "./camping-filters"
 import { TREKKING_FILTERS } from "./trekking-filters"
 
@@ -78,6 +78,17 @@ describe("el pedido a GET /spots", () => {
   it("los searchParams del servidor quedan igual que en el navegador (también los repetidos)", () => {
     const p = toSearchParams({ activity: "Trekking", difficulty: ["fácil", "difícil"], vacio: undefined })
     expect(p.toString()).toBe(new URLSearchParams("activity=Trekking&difficulty=fácil&difficulty=difícil").toString())
+  })
+})
+
+describe("un texto larguísimo en la URL", () => {
+  it("se recorta a lo que acepta el backend, en vez de terminar en error", () => {
+    const p = new URLSearchParams({ q: "a".repeat(300), near: "b".repeat(200), activity: "Surf" })
+    const sent = new URLSearchParams(listQuery(p))
+    expect(sent.get("q")).toHaveLength(TEXT_PARAM_MAX)
+    expect(sent.get("near")).toHaveLength(TEXT_PARAM_MAX)
+    expect(apiParams(p).get("activity")).toBe("Surf")
+    expect(apiParams(new URLSearchParams({ q: "corto" })).get("q")).toBe("corto")
   })
 })
 
