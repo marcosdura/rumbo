@@ -49,7 +49,7 @@ describe("metadata del sector", () => {
 
   it("si no existe, usa el slug y una descripción genérica", async () => {
     const meta = await generateMetadata({ params })
-    expect(meta.title).toBe("norte | Rumbo")
+    expect(meta.title).toBe("Página no encontrada | Rumbo")
     expect(meta.description).toBe("Sector de escalada en Uruguay.")
   })
 })

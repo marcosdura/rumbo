@@ -12,7 +12,7 @@ import { routeDescription } from "@/lib/metadata"
 import { otherRouteFacts, routeStats, sharePhoto, type RoutePage } from "@/lib/trailPage"
 import { shareImageUrl } from "@/lib/spotDetail"
 import JsonLd from "@/components/seo/JsonLd"
-import { breadcrumb, metaDescription, pageTitle, richTitle, socialMetadata, trailJsonLd } from "@/lib/seo"
+import { breadcrumb, metaDescription, richTitle, socialMetadata, trailJsonLd } from "@/lib/seo"
 
 type Props = {
   params: Promise<{ slug: string; routeSlug: string }>
@@ -30,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const photo = page ? sharePhoto(page.route.photos, page.spot) : null
   const title = page
     ? richTitle(page.route.name, { activity: "Trekking", keyword: "trekking", place: page.spot.name })
-    : pageTitle(routeSlug)
+    : "Página no encontrada | Rumbo"
   const description = metaDescription(page?.route.description) || routeDescription(page?.route ?? null)
   const image = photo ? shareImageUrl(process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME, photo) : null
   return { title, description, ...socialMetadata({ title, description, path: `/spots/${slug}/rutas/${routeSlug}`, image }) }

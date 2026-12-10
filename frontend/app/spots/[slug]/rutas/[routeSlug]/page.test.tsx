@@ -54,7 +54,7 @@ describe("metadata de la ruta", () => {
 
   it("si no existe, sin undefined en la descripción", async () => {
     const meta = await generateMetadata({ params })
-    expect(meta.title).toBe("cumbre | Rumbo")
+    expect(meta.title).toBe("Página no encontrada | Rumbo")
     expect(meta.description).toBe("Ruta de trekking en Uruguay.")
   })
 })

@@ -34,6 +34,7 @@ vi.mock("../../lib/api", () => ({
       if (url === "/localities/la-pedrera") {
         return Promise.resolve({ data: { slug: "la-pedrera", name: "La Pedrera", department: "Rocha", kind: "village", lat: -34.59, lng: -54.13, radius_km: 25 } })
       }
+      if (url.startsWith("/localities/")) return Promise.reject(new Error("404"))
       listRequests.push(url)
       if (failList) return Promise.reject(new Error("Falló la búsqueda"))
       const wide = !url.includes("department=") && !url.includes("q=")
@@ -72,6 +73,21 @@ describe("Búsqueda: los filtros viven en la URL", () => {
     expect(url.get("near")).toBeNull()
     expect(url.get("sort")).toBeNull()
     expect(url.get("activity")).toBe("Surf")
+  })
+
+  it.each([
+    ["activity=Inexistente", "Inexistente"],
+    ["department=Narnia", "Narnia"],
+    ["near=no-existe", "no existe"],
+  ])("algo de la URL que no existe (%s) no se muestra como real", async (query, shown) => {
+    params = new URLSearchParams(query)
+    emptyResults = true
+    render(<SearchPage />)
+    await flush()
+    await flush()
+    expect(screen.getByRole("heading", { level: 1 }).textContent).toBe(`No encontramos «${shown}»`)
+    fireEvent.click(screen.getByRole("button", { name: "Ver todos los lugares" }))
+    expect(replaced.at(-1)).toBe("/search")
   })
 
   it("los filtros de la URL se mandan al backend y se ven como chips", async () => {

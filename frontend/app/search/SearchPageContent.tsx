@@ -28,6 +28,9 @@ import { trackEvent } from "../../lib/analytics"
 import { api } from "../../lib/api"
 import { categoryEmoji } from "../../lib/categories"
 import { distanceLabel, getLocality, type Locality } from "../../lib/localities"
+import { ACTIVITIES } from "../../lib/places"
+import { DEPARTMENTS } from "../../components/agregar-lugar/constants"
+import { fold } from "../../lib/text"
 import type { SpotListItem } from "../../lib/types"
 import MapPanel from "@/components/maps/MapPanel"
 import "./search.css"
@@ -241,7 +244,17 @@ export default function SearchPage({ initial = null }: { initial?: InitialResult
     : department ? `Lugares en ${department}`
     : "Todos los lugares"
   const nearName = locality?.name ?? near.replace(/-/g, " ")
-  const title = near ? `${activity || "Lugares"} cerca de ${nearName}`
+  // Algo de la URL que no existe (una actividad, un departamento o una
+  // localidad inventados, o de un link viejo): antes el título decía
+  // "Lugares en Narnia" o "Lugares cerca de no existe" como si fueran reales.
+  const nearMissing = !!near && nearInfo?.slug === near && nearInfo.locality === null
+  const unknown =
+    activity && !ACTIVITIES.some(a => fold(a.name) === fold(activity)) ? activity
+    : department && !DEPARTMENTS.some(d => fold(d) === fold(department)) ? department
+    : nearMissing ? nearName
+    : null
+  const title = unknown ? `No encontramos «${shownText(unknown)}»`
+    : near ? `${activity || "Lugares"} cerca de ${nearName}`
     : q ? (activity || department ? `${baseTitle}: «${shownText(q)}»` : `«${shownText(q)}»`) : baseTitle
 
   const canFilter = !!panelActivity
@@ -420,9 +433,17 @@ export default function SearchPage({ initial = null }: { initial?: InitialResult
                 }}>
                   <p style={{ fontSize: 36, marginBottom: 12, opacity: 0.2 }}>🗺️</p>
                   <p style={{ fontFamily: "var(--font-dm-sans), sans-serif", fontSize: 20, fontWeight: 700, color: "#1b1b19", marginBottom: 6 }}>
-                    {activeFilterCount > 0 ? "No hay lugares con estos filtros" : near ? `Todavía no hay lugares cerca de ${nearName}` : "Todavía no hay lugares acá"}
+                    {unknown ? `No encontramos «${shownText(unknown)}»`
+                      : activeFilterCount > 0 ? "No hay lugares con estos filtros" : near ? `Todavía no hay lugares cerca de ${nearName}` : "Todavía no hay lugares acá"}
                   </p>
-                  {activeFilterCount > 0 ? (
+                  {unknown ? (
+                    <button onClick={() => go(new URLSearchParams())} style={{
+                      marginTop: 8, padding: "9px 18px", borderRadius: 12, fontSize: 13, fontWeight: 600,
+                      fontFamily: "inherit", cursor: "pointer", background: "#fff", color: "var(--primary-dark)", border: "1px solid #b7dfc8",
+                    }}>
+                      Ver todos los lugares
+                    </button>
+                  ) : activeFilterCount > 0 ? (
                     <button onClick={clearFilters} style={{
                       marginTop: 8, padding: "9px 18px", borderRadius: 12, fontSize: 13, fontWeight: 600,
                       fontFamily: "inherit", cursor: "pointer", background: "#fff", color: "var(--primary-dark)", border: "1px solid #b7dfc8",
