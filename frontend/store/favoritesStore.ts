@@ -69,10 +69,16 @@ export const useFavoritesStore = create<FavoritesState>((set, get) => ({
     }
   },
 
-  // Optimistic: agrega al estado antes de confirmar con el servidor
+  // Optimistic: agrega al estado antes de confirmar con el servidor. Si
+  // falla, se saca solo este lugar (no se vuelve a la lista de antes: con
+  // dos clics seguidos pisaba el otro cambio).
   addFavorite: async (spot, token) => {
-    const prev = get().favorites
-    const next = [...prev, spot]
+    const without = () => {
+      const next = get().favorites.filter((f) => f.id !== spot.id)
+      set({ favorites: next })
+      saveCache(next)
+    }
+    const next = [...get().favorites.filter((f) => f.id !== spot.id), spot]
     set({ favorites: next })
     saveCache(next)
 
@@ -80,26 +86,20 @@ export const useFavoritesStore = create<FavoritesState>((set, get) => ({
       await requestWithRefresh("post", `/favorites/${spot.id}`, token)
       trackEvent("favorite_add", { spot_id: spot.id })
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) {
-        set({ favorites: prev })
-        saveCache(prev)
-        signOut({ redirect: false })
-        return
-      }
       if (e instanceof ApiError && e.status === 409) {
         // ya era favorito — se trata como éxito, no se revierte
         trackEvent("favorite_add", { spot_id: spot.id })
         return
       }
-      set({ favorites: prev })
-      saveCache(prev)
+      without()
+      if (e instanceof ApiError && e.status === 401) signOut({ redirect: false })
     }
   },
 
-  // Optimistic: quita del estado antes de confirmar con el servidor
+  // Optimistic: quita del estado antes de confirmar con el servidor.
   removeFavorite: async (spotId, token) => {
-    const prev = get().favorites
-    const next = prev.filter((f) => f.id !== spotId)
+    const removed = get().favorites.find((f) => f.id === spotId)
+    const next = get().favorites.filter((f) => f.id !== spotId)
     set({ favorites: next })
     saveCache(next)
 
@@ -107,15 +107,16 @@ export const useFavoritesStore = create<FavoritesState>((set, get) => ({
       await requestWithRefresh("del", `/favorites/${spotId}`, token)
       trackEvent("favorite_remove", { spot_id: spotId })
     } catch (e) {
-      if (e instanceof ApiError && e.status === 401) {
-        set({ favorites: prev })
-        saveCache(prev)
-        signOut({ redirect: false })
-        return
+      // 404: ya no estaba (se quitó en otra pestaña o en otro dispositivo).
+      // Antes se revertía y el corazón quedaba trabado en "Guardado".
+      if (e instanceof ApiError && e.status === 404) return
+      // Si falla, vuelve solo este lugar.
+      if (removed && !get().favorites.some((f) => f.id === spotId)) {
+        const back = [...get().favorites, removed]
+        set({ favorites: back })
+        saveCache(back)
       }
-      // Revertir si falla
-      set({ favorites: prev })
-      saveCache(prev)
+      if (e instanceof ApiError && e.status === 401) signOut({ redirect: false })
     }
   },
 
