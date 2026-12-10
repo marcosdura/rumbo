@@ -11,7 +11,7 @@ import AuthModal from "@/components/layout/AuthModal"
 import { takePendingAction } from "@/lib/pendingAction"
 import ImageGallery from "@/components/spot-detail/ImageGallery"
 import { trackEvent } from "@/lib/analytics"
-import { api } from "@/lib/api"
+import { ApiError, api } from "@/lib/api"
 import { uploadImageToCloudinary } from "@/lib/uploadImage"
 import ReviewCard, { type Review, type ReviewPhoto } from "./ReviewCard"
 import ReviewForm from "./ReviewForm"
@@ -42,6 +42,7 @@ export default function ReviewsSection({ spotId }: { spotId: number }) {
   const [loadError, setLoadError] = useState(false)
   const [moreError, setMoreError] = useState(false)
   const [submitError, setSubmitError] = useState(false)
+  const [formNotice, setFormNotice] = useState<string | null>(null)
   const [deleteError, setDeleteError] = useState<string | null>(null)
   // La foto de la reseña (una, opcional): se sube después de guardarla y
   // pasa por revisión (backend/item_photos.py).
@@ -128,6 +129,7 @@ export default function ReviewsSection({ spotId }: { spotId: number }) {
     setComment("")
     setPhotoFiles([])
     setSubmitError(false)
+    setFormNotice(null)
   }
 
   // La foto que ya tiene la reseña que se está editando (publicada o en revisión).
@@ -178,7 +180,29 @@ export default function ReviewsSection({ spotId }: { spotId: number }) {
       }
       closeForm()
       loadReviews()
-    } catch {
+    } catch (e) {
+      // Otra pestaña cambió la reseña mientras escribía: antes quedaba un
+      // error que no se iba con reintentar. Se sigue con lo escrito.
+      const status = e instanceof ApiError ? e.status : null
+      if (status === 409 && !editingId) {
+        // Ya tenía una: se pasa a editar esa.
+        const mine = await api.get<Summary>(`${basePath}/summary`, { token }).then(r => r.data?.my_review).catch(() => null)
+        if (mine) {
+          setEditingId(mine.id)
+          setFormNotice("Ya tenías una reseña acá (desde otra pestaña). Guardá para reemplazarla con lo que escribiste.")
+          loadReviews()
+          setSubmitting(false)
+          return
+        }
+      }
+      if (status === 404 && editingId) {
+        // La había borrado: se publica de nuevo.
+        setEditingId(null)
+        setFormNotice("Tu reseña se había borrado (desde otra pestaña). Publicala de nuevo con lo que escribiste.")
+        loadReviews()
+        setSubmitting(false)
+        return
+      }
       // El form queda abierto con lo escrito, así reintentar es apretar
       // el botón de nuevo.
       setSubmitError(true)
@@ -194,7 +218,14 @@ export default function ReviewsSection({ spotId }: { spotId: number }) {
       await api.del(`/reviews/${deleteTargetId}`, { token })
       loadReviews()
       setDeleteTargetId(null)
-    } catch {
+    } catch (e) {
+      // 404: ya estaba borrada (otra pestaña). Antes el error no se iba.
+      if (e instanceof ApiError && e.status === 404) {
+        loadReviews()
+        setDeleteTargetId(null)
+        setDeleting(false)
+        return
+      }
       // El modal se queda abierto mostrando el error, para poder reintentar.
       setDeleteError("No se pudo eliminar la reseña. Intentá de nuevo.")
     }
@@ -364,6 +395,7 @@ export default function ReviewsSection({ spotId }: { spotId: number }) {
             removingPhoto={removingPhoto}
             onRemovePhoto={removePhoto}
             submitError={submitError}
+            notice={formNotice}
             submitting={submitting}
             onCancel={closeForm}
             onSubmit={handleSubmit}

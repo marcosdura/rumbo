@@ -10,7 +10,7 @@ import type { ReviewPhoto } from "./ReviewCard"
 
 export default function ReviewForm({
   editing, rating, setRating, comment, setComment, photoFiles, setPhotoFiles,
-  editingPhoto, removingPhoto, onRemovePhoto, submitError, submitting, onCancel, onSubmit,
+  editingPhoto, removingPhoto, onRemovePhoto, submitError, notice, submitting, onCancel, onSubmit,
 }: {
   editing: boolean
   rating: number
@@ -24,6 +24,8 @@ export default function ReviewForm({
   removingPhoto: boolean
   onRemovePhoto: () => void
   submitError: boolean
+  // Qué cambió mientras escribía (otra pestaña): se sigue con lo escrito.
+  notice?: string | null
   submitting: boolean
   onCancel: () => void
   onSubmit: () => void
@@ -63,6 +65,9 @@ export default function ReviewForm({
           <ItemPhotoPicker label="Una foto (opcional)" files={photoFiles} onChange={setPhotoFiles} max={1} />
         )}
       </div>
+      {notice && (
+        <p role="status" style={{ fontSize: 13, color: "#78590a", margin: "12px 0 0" }}>{notice}</p>
+      )}
       {submitError && (
         <p style={{ fontSize: 13, color: "var(--danger)", margin: "12px 0 0" }}>
           {editing
