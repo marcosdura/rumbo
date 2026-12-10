@@ -95,7 +95,7 @@ export default function SpotDashboardPage() {
     api.get<{ views_30d: number; favorites: number }>(`/spots/${spotId}/owner-stats`, { token })
       .then(({ data }) => setStats(data))
       .catch(() => {})
-  }, [token, spotId])
+  }, [token, spotId, validId])
 
   async function loadMoreReviews() {
     setLoadingMoreReviews(true)
