@@ -203,6 +203,13 @@ describe("SearchBar", () => {
     expect(pushed).toEqual(["/search?activity=Surf&department=Rocha"])
   })
 
+  it("Dónde: con ?near= y un departamento en la URL, muestra la localidad", async () => {
+    params = new URLSearchParams("near=la-pedrera&department=Salto&q=x")
+    render(<SearchBar />)
+    await act(async () => {})
+    expect(departmentInput().value).toBe("La Pedrera")
+  })
+
   it("Dónde: arranca con el texto buscado de la URL", () => {
     params = new URLSearchParams("q=cascada")
     render(<SearchBar />)

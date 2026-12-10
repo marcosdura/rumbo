@@ -53,9 +53,11 @@ function SearchBarFields({ onSearch, hero = false, searchParams }: SearchBarProp
   // Arranca con lo que diga la URL (por ejemplo, en /search?activity=Surf).
   const [activity, setActivity] = useState(() => searchParams.get("activity") ?? "")
   const [activityInput, setActivityInput] = useState(activity)
-  const [department, setDepartment] = useState(() => searchParams.get("department") ?? "")
+  // Con ?near= manda la localidad: un departamento o un texto en la misma
+  // URL (escrita a mano) no se muestran (la búsqueda tampoco los usa).
+  const [department, setDepartment] = useState(() => (searchParams.get("near") ? "" : searchParams.get("department") ?? ""))
   // Texto libre de "Dónde" (buscar por nombre): ?q= en la búsqueda.
-  const [query, setQuery] = useState(() => searchParams.get("q") ?? "")
+  const [query, setQuery] = useState(() => (searchParams.get("near") ? "" : searchParams.get("q") ?? ""))
   // La localidad elegida: el slug va en la URL (?near=) y el nombre se
   // muestra en el campo.
   const [near, setNear] = useState<{ slug: string; name: string } | null>(() => {
@@ -74,9 +76,9 @@ function SearchBarFields({ onSearch, hero = false, searchParams }: SearchBarProp
   const [shownParams, setShownParams] = useState(paramsKey)
   if (paramsKey !== shownParams) {
     const a = searchParams.get("activity") ?? ""
-    const d = searchParams.get("department") ?? ""
-    const q = searchParams.get("q") ?? ""
     const n = searchParams.get("near")
+    const d = n ? "" : searchParams.get("department") ?? ""
+    const q = n ? "" : searchParams.get("q") ?? ""
     setShownParams(paramsKey)
     setActivity(a)
     setActivityInput(a)

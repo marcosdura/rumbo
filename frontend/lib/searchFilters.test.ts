@@ -83,12 +83,19 @@ describe("el pedido a GET /spots", () => {
 
 describe("un texto larguísimo en la URL", () => {
   it("se recorta a lo que acepta el backend, en vez de terminar en error", () => {
-    const p = new URLSearchParams({ q: "a".repeat(300), near: "b".repeat(200), activity: "Surf" })
-    const sent = new URLSearchParams(listQuery(p))
-    expect(sent.get("q")).toHaveLength(TEXT_PARAM_MAX)
-    expect(sent.get("near")).toHaveLength(TEXT_PARAM_MAX)
+    const p = new URLSearchParams({ q: "a".repeat(300), activity: "Surf" })
+    expect(new URLSearchParams(listQuery(p)).get("q")).toHaveLength(TEXT_PARAM_MAX)
     expect(apiParams(p).get("activity")).toBe("Surf")
+    expect(apiParams(new URLSearchParams({ near: "b".repeat(200) })).get("near")).toHaveLength(TEXT_PARAM_MAX)
     expect(apiParams(new URLSearchParams({ q: "corto" })).get("q")).toBe("corto")
+  })
+
+  it("con near, el departamento y el texto (de una URL escrita a mano) no se mandan", () => {
+    const sent = new URLSearchParams(listQuery(new URLSearchParams("near=minas&department=Rocha&q=camping&activity=Surf")))
+    expect(sent.get("near")).toBe("minas")
+    expect(sent.get("department")).toBeNull()
+    expect(sent.get("q")).toBeNull()
+    expect(sent.get("activity")).toBe("Surf")
   })
 })
 

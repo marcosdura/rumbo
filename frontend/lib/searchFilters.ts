@@ -194,6 +194,12 @@ export function shownText(text: string, max = 40): string {
 
 export function apiParams(p: URLSearchParams): URLSearchParams {
   const params = new URLSearchParams(p)
+  // Cerca de una localidad manda: con un departamento o un texto en la
+  // misma URL (escrita a mano) no había nada y el título decía otra cosa.
+  if (params.get("near")) {
+    params.delete("department")
+    params.delete("q")
+  }
   for (const key of ["q", "near"]) {
     const v = params.get(key)
     if (v && v.length > TEXT_PARAM_MAX) params.set(key, v.slice(0, TEXT_PARAM_MAX))

@@ -46,12 +46,13 @@ export type InitialResults = { query: string; spots: SpotListItem[]; total: numb
 export default function SearchPage({ initial = null }: { initial?: InitialResults | null }) {
   const searchParams = useSearchParams()
   const activity   = searchParams.get("activity")   || ""
-  const department = searchParams.get("department") || ""
-  // El texto buscado en los nombres (campo "Dónde").
-  const q = searchParams.get("q") || ""
   // Cerca de una localidad (?near=la-pedrera): su nombre y dónde está los
   // pide aparte (los lugares ya vienen filtrados y ordenados por el backend).
+  // Si está, manda: el departamento y el texto no se usan (apiParams).
   const near = searchParams.get("near") || ""
+  const department = near ? "" : searchParams.get("department") || ""
+  // El texto buscado en los nombres (campo "Dónde").
+  const q = near ? "" : searchParams.get("q") || ""
   const sort = sortOf(searchParams)
   const [nearInfo, setNearInfo] = useState<{ slug: string; locality: Locality | null } | null>(null)
   useEffect(() => {
