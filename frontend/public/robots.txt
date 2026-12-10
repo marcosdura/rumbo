@@ -1,7 +1,0 @@
-User-agent: *
-Allow: /
-
-Disallow: /api/
-Disallow: /onboarding/
-
-Sitemap: https://rumbo-eight.vercel.app/sitemap.xml
