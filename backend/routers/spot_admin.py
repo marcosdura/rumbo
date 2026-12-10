@@ -13,7 +13,7 @@ from schemas import SpotReject
 import models
 from sqlalchemy.orm import joinedload
 from sqlalchemy import func
-from slugs import generate_slug
+from slugs import unique_spot_slug
 from notifications import notify
 from spot_changes import unpublish_spot, reject_spot as reject_spot_with_reason, get_pending_request, request_photos, destroy_cloudinary_images
 import place_import
@@ -139,7 +139,7 @@ def approve_spot(request: Request, spot_id: int, approved: bool, db: Session = D
     if approved and is_admin_managed(spot) and ADMIN_EMAIL:
         spot.owner_email = ADMIN_EMAIL
     if approved and not spot.slug:
-        spot.slug = generate_slug(spot.name)
+        spot.slug = unique_spot_slug(db, spot.name)
     if approved and not was_approved and owner_before != admin.get("email"):
         if spot.suggested_by_visitor:
             notify(db, owner_before, "spot_approved", f"Se publicó «{spot.name}», el lugar que sugeriste", body="¡Gracias por sumarlo a Rumbo!", link=f"/spots/{spot.slug}")

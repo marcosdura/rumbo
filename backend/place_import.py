@@ -21,7 +21,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from models import Category, SpotCategory, SpotDB
-from slugs import generate_slug
+from slugs import spot_slug_taken, unique_slug
 
 MAX_ROWS = 500
 
@@ -193,11 +193,7 @@ def check_row(raw: dict, categories: dict[str, Category]) -> tuple[dict, list[st
 
 
 def _unique_slug(db: Session, name: str, taken: set[str]) -> str:
-    base = generate_slug(name) or "lugar"
-    slug, n = base, 2
-    while slug in taken or db.query(SpotDB.id).filter(SpotDB.slug == slug).first():
-        slug = f"{base}-{n}"
-        n += 1
+    slug = unique_slug(name, lambda s: s in taken or spot_slug_taken(db, s), "lugar")
     taken.add(slug)
     return slug
 

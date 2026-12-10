@@ -12,7 +12,7 @@ import models
 from sqlalchemy.orm import joinedload
 from sqlalchemy.orm import selectinload
 from sqlalchemy import func
-from slugs import generate_slug
+from slugs import unique_spot_slug
 import contributions
 import item_photos as item_photos_domain
 import uploads
@@ -54,7 +54,7 @@ async def create_spot(request: Request, spot: SpotCreate, db: Session = Depends(
         is_approved=False,
         lat=spot.lat,
         lng=spot.lng,
-        slug=generate_slug(spot.name),
+        slug=unique_spot_slug(db, spot.name),
         is_public=spot.is_public,
         public_transport=spot.public_transport,
         suggested_by_visitor=not spot.is_responsible,

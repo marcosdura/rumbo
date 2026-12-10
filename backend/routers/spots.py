@@ -9,10 +9,11 @@ from models import SpotDB, SpotAmenity, ClimbingSector, SpotCategory, Experience
 from schemas import SpotResponse
 from sqlalchemy.orm import joinedload
 from sqlalchemy.orm import selectinload
-from sqlalchemy import case, func
+from sqlalchemy import case, func, or_
 from typing import Optional, List
 from routers.sectors import _attach_sector_stats
 from spot_payloads import SPOT_DETAIL_OPTIONS, SPOT_LIST_OPTIONS, serialize_spot_list, spot_detail
+from slugs import generate_slug
 from text_search import words
 from spot_search import NEARBY_RADIUS_KM, build_spots_filter_query, distance_km
 
@@ -34,7 +35,13 @@ def get_spot_ids(db: Session = Depends(get_db)):
 @router.get("/spots/check-name")
 @limiter.limit("20/minute")
 async def check_spot_name(request: Request, name: str, db: Session = Depends(get_db)):
-    existing = db.query(SpotDB).filter(func.lower(SpotDB.name) == func.lower(name)).first()
+    # También si solo cambian signos o tildes ("Camping Sol!" y "Camping
+    # sol"): son el mismo nombre para quien lo lee.
+    slug = generate_slug(name)
+    existing = db.query(SpotDB.id).filter(
+        or_(func.lower(SpotDB.name) == func.lower(name), SpotDB.slug == slug) if slug
+        else func.lower(SpotDB.name) == func.lower(name)
+    ).first()
     return {"exists": existing is not None}
 
 
