@@ -37,11 +37,15 @@ def spot_viewer(spot_id: int, db: Session = Depends(get_db), user: dict | None =
     spot = db.query(SpotDB).filter(SpotDB.id == spot_id).first()
     if not spot:
         raise HTTPException(status_code=404, detail="Spot not found")
-    # Sin fotos: si alguien ya mandó las primeras ("mine" / "other").
-    no_photos = not item_photos.spot_has_photos(db, spot.id)
+    # Un lugar sin dueño recibe fotos de cualquiera: si alguien ya mandó
+    # ("mine" / "other") y cuántas entran todavía.
+    open_to_photos = item_photos.open_to_photos(spot)
+    photos = {
+        "photo_proposal": item_photos.spot_proposal_state(db, spot, user) if open_to_photos else None,
+        "photo_slots": item_photos.spot_free_slots(db, spot.id) if open_to_photos else 0,
+    }
     if not user:
-        return {"is_owner": False, "is_admin": False, "pending": [],
-                "photo_proposal": item_photos.spot_proposal_state(db, spot, None) if no_photos else None}
+        return {"is_owner": False, "is_admin": False, "pending": [], **photos}
     pending = (
         db.query(Contribution)
         .filter(
@@ -56,7 +60,7 @@ def spot_viewer(spot_id: int, db: Session = Depends(get_db), user: dict | None =
         "is_owner": spot.owner_email == user.get("email"),
         "is_admin": is_admin(user),
         "pending": [{"id": c.id, "kind": c.kind, "title": c.title} for c in pending],
-        "photo_proposal": item_photos.spot_proposal_state(db, spot, user) if no_photos else None,
+        **photos,
     }
 
 

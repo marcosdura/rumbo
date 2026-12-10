@@ -57,7 +57,9 @@ type PrefillSpot = { id: number; name: string; slug: string | null }
 // mismo formulario puntual.
 type Locked = { kind: PrefillKind; spot: PrefillSpot; sector: Option | null }
 
-export default function AgregarLugar() {
+// isAdmin: el admin puede cargar un lugar sin fotos (lo decide el backend al
+// publicarlo: spot_admin.approve_spot).
+export default function AgregarLugar({ isAdmin = false }: { isAdmin?: boolean }) {
   const { data: session, update } = useSession()
   const router = useRouter()
   const token = session?.id_token
@@ -313,6 +315,7 @@ export default function AgregarLugar() {
     await submitAgregarLugar({
       selectedCat: selectedCat!,
       token,
+      isAdmin,
       basic,
       isPublic,
       publicTransport,
@@ -656,6 +659,7 @@ export default function AgregarLugar() {
             setPreviews={setPreviews}
             setError={setError}
             error={error}
+            optional={isAdmin}
             onBack={goBack}
             onNext={goNext}
           />

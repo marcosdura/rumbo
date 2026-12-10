@@ -7,7 +7,7 @@ import NavRow from "../ui/NavRow"
 import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES } from "@/lib/uploadImage"
 
 export default function StepImagenes({
-  images, setImages, previews, setPreviews, setError, error, onBack, onNext,
+  images, setImages, previews, setPreviews, setError, error, optional = false, onBack, onNext,
 }: {
   images: File[]
   setImages: React.Dispatch<React.SetStateAction<File[]>>
@@ -15,6 +15,8 @@ export default function StepImagenes({
   setPreviews: React.Dispatch<React.SetStateAction<string[]>>
   setError: (v: string | null) => void
   error: string | null
+  // El admin puede seguir sin fotos.
+  optional?: boolean
   onBack: () => void
   onNext: () => void
 }) {
@@ -63,7 +65,7 @@ export default function StepImagenes({
     <div>
       <h2 style={s.title}>Imágenes</h2>
       <p style={s.subtitle}>
-        La primera imagen será la principal. Mínimo 1 requerida, máximo 10.
+        La primera imagen será la principal. {optional ? "Como admin podés seguir sin fotos; máximo 10." : "Mínimo 1 requerida, máximo 10."}
       </p>
 
       {images.length < 10 && (
@@ -126,7 +128,7 @@ export default function StepImagenes({
       <NavRow
         onBack={onBack}
         onNext={() => {
-          if (images.length === 0) {
+          if (images.length === 0 && !optional) {
             setError("Debés subir al menos una imagen para continuar.")
             return
           }

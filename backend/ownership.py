@@ -1,7 +1,7 @@
 from fastapi import Depends, HTTPException
 from sqlalchemy.orm import Session
 from database import get_db
-from auth import get_current_user_required, is_admin
+from auth import ADMIN_EMAIL, get_current_user_required, is_admin
 from models import SpotDB, GlampingDetail
 
 # Playas y lagunas: lugares públicos. Una vez aprobados son del admin (ni
@@ -69,3 +69,13 @@ def assert_owns_glamping(db: Session, glamping_id: int, user: dict) -> GlampingD
     assert_owns_spot(db, detail.spot_id, user)
     return detail
 
+
+
+def has_owner(spot: SpotDB) -> bool:
+    """¿Tiene un responsable que no es el admin? Sin dueño: los que cargó o
+    importó el admin, y las playas, lagunas y lugares sugeridos por un
+    visitante una vez aprobados (pasan al admin). A esos cualquiera con
+    cuenta les suma fotos (item_photos.propose_spot_photos)."""
+    if not spot.owner_email or spot.owner_email == ADMIN_EMAIL:
+        return False
+    return not (is_admin_managed(spot) and spot.is_approved)

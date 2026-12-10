@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from models import SpotDB, SpotAmenity, ClimbingSector, SpotCategory, Experience
 from schemas import SurfDetailIn, KayakServiceDetailIn
 import models
+import item_photos
 from sqlalchemy.orm import joinedload
 from sqlalchemy.orm import selectinload
 from sqlalchemy import func
@@ -126,6 +127,8 @@ def spot_detail(db: Session, spot: SpotDB) -> dict:
         "slug": spot.slug,
         # Para la vista previa (en la página pública siempre es True).
         "is_approved": bool(spot.is_approved),
+        # Sin dueño: cualquiera con cuenta le puede sumar fotos (item_photos).
+        "open_to_photos": item_photos.open_to_photos(spot),
         "created_at": spot.created_at,
         # "Última actualización" (models.touch_spot_info).
         "info_updated_at": spot.info_updated_at or spot.created_at,

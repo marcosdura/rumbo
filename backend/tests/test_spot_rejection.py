@@ -70,7 +70,7 @@ def test_otro_usuario_no_reenvia(client, make_spot):
 
 
 def test_aprobar_borra_el_rechazo(client, db, make_spot):
-    spot = make_spot(approved=False)
+    spot = make_spot(approved=False, photos=1)
     reject(client, spot.id)
     client.patch(f"/admin/spots/{spot.id}/approve", params={"approved": True}, headers=as_user(ADMIN))
     db.expire_all()

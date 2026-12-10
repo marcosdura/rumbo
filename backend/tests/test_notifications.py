@@ -68,13 +68,13 @@ def test_un_lugar_nuevo_avisa_al_admin(client, db):
 
 
 def test_aprobar_avisa_al_duenio(client, db, make_spot):
-    spot = make_spot(approved=False)
+    spot = make_spot(approved=False, photos=1)
     client.patch(f"/admin/spots/{spot.id}/approve", params={"approved": True}, headers=as_user(ADMIN))
     assert inbox(db, OWNER) == [("spot_approved", "Tu lugar «Cascada Escondida» fue aprobado")]
 
 
 def test_aprobar_una_playa_avisa_a_quien_la_sugirio(client, db, make_spot):
-    beach = make_spot(name="Playa", category="Surf", approved=False)
+    beach = make_spot(name="Playa", category="Surf", approved=False, photos=1)
     client.patch(f"/admin/spots/{beach.id}/approve", params={"approved": True}, headers=as_user(ADMIN))
     assert kinds(db, OWNER) == ["spot_approved"]
 

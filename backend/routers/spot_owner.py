@@ -424,6 +424,9 @@ def delete_image(request: Request, public_id: str, db: Session = Depends(get_db)
     spot = db.query(SpotDB).filter(SpotDB.id == img.spot_id).first()
     if not is_admin(user) and (not spot or spot.owner_email != user.get("email")):
         raise HTTPException(status_code=403, detail="No autorizado")
+    # Un lugar con dueño tiene al menos una foto (sin fotos solo los del admin).
+    if not is_admin(user) and db.query(SpotImage).filter(SpotImage.spot_id == img.spot_id).count() <= 1:
+        raise HTTPException(status_code=409, detail="El lugar tiene que tener al menos una foto. Subí otra antes de borrar esta.")
 
     db.delete(img)
     db.commit()

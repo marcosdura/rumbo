@@ -273,6 +273,8 @@ export async function submitNewClimbingRoute(params: SubmitNewClimbingRouteParam
 interface SubmitParams {
   selectedCat: Category
   token: string | undefined
+  // El admin puede cargar un lugar sin fotos; los demás, al menos una.
+  isAdmin?: boolean
   basic: BasicInfo
   isPublic: boolean | null
   publicTransport: string | null
@@ -377,14 +379,14 @@ function glampingAmenityPayload(names: string[]): Record<string, boolean> {
 
 export async function submitAgregarLugar(params: SubmitParams): Promise<void> {
   const {
-    selectedCat, token, basic, selectedAmenities, additionalCategories, motorhomeDetail, campingDetail, glampingUnits,
+    selectedCat, token, isAdmin, basic, selectedAmenities, additionalCategories, motorhomeDetail, campingDetail, glampingUnits,
     selectedGlampingAmenities, selectedCampingAmenities, trekkingFeatures, routes, sectors, sectorRoutes,
     surf, kayak, images, experiences, setSubmitting, setUploadProgress, setError, setSuccess, setFailures,
   } = params
   const cat = selectedCat.name
 
   if (!basic.lat || !basic.lng) { setError("La ubicación es obligatoria."); return }
-  if (images.length === 0) { setError("Debés subir al menos una imagen."); return }
+  if (images.length === 0 && !isAdmin) { setError("Debés subir al menos una imagen."); return }
   setError(null)
   setSubmitting(true)
 

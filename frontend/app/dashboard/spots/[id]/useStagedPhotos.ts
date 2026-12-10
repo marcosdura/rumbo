@@ -4,7 +4,7 @@
 // (se suben a Cloudinary recién al guardar, así si el dueño se arrepiente no
 // quedan archivos sueltos), elegir la principal y borrar.
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react"
-import { api } from "@/lib/api"
+import { api, ApiError } from "@/lib/api"
 import { checkNewPhotos } from "./changes"
 import type { Spot, StagedPhoto } from "./types"
 
@@ -73,8 +73,9 @@ export function useStagedPhotos(spot: Spot | null, setSpot: Dispatch<SetStateAct
       await api.del(`/admin/images/${encodeURIComponent(publicId)}`, { token })
       setSpot(prev => prev ? { ...prev, images: prev.images.filter(img => img.cloudinary_public_id !== publicId) } : null)
       setPhotoToDelete(null)
-    } catch {
-      setDeleteError("No se pudo eliminar la foto. Intentá de nuevo.")
+    } catch (e) {
+      // 409: es la última foto (un lugar con dueño tiene al menos una).
+      setDeleteError(e instanceof ApiError && e.status === 409 ? e.message : "No se pudo eliminar la foto. Intentá de nuevo.")
     } finally {
       setPhotoLoading(false)
     }

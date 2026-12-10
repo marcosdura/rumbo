@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react"
 
 // Página pública de un lugar: qué accesos para sumar contenido ve cada uno.
 let session: { id_token: string } | null = null
-let viewer = { is_owner: false, is_admin: false, pending: [] as { id: number; kind: string; title: string }[], photo_proposal: null as string | null } as { is_owner: boolean; is_admin: boolean; pending: { id: number; kind: string; title: string }[]; photo_proposal?: string | null }
+let viewer = { is_owner: false, is_admin: false, pending: [] as { id: number; kind: string; title: string }[], photo_proposal: null as string | null } as { is_owner: boolean; is_admin: boolean; pending: { id: number; kind: string; title: string }[]; photo_proposal?: string | null; photo_slots?: number | null }
 vi.mock("next-auth/react", () => ({ useSession: () => ({ data: session }) }))
 let navigation: string[] = []
 vi.mock("next/navigation", () => ({
@@ -43,7 +43,7 @@ function spot(category: string, extra: Record<string, unknown> = {}) {
 
 afterEach(() => {
   session = null
-  viewer = { is_owner: false, is_admin: false, pending: [], photo_proposal: null }
+  viewer = { is_owner: false, is_admin: false, pending: [], photo_proposal: null, photo_slots: null }
 })
 
 describe("Página del lugar en el celular", () => {
@@ -307,20 +307,28 @@ describe("Vista previa (admin o dueño)", () => {
   })
 })
 
-describe("Lugar sin fotos", () => {
-  it("en vez de la galería invita a sumar las primeras; si alguien ya mandó, lo dice (también sin sesión)", async () => {
+describe("Sumar fotos", () => {
+  const photos = [{ cloudinary_public_id: "a", is_main: true }]
+
+  it("un lugar sin dueño y sin fotos: si alguien ya mandó, lo dice (también sin sesión)", async () => {
     gets = []
     viewer = { ...viewer, photo_proposal: "other" }
-    render(<SpotDetail spot={spot("Camping")} />)
+    render(<SpotDetail spot={spot("Camping", { open_to_photos: true })} />)
     expect(await screen.findByText("Alguien ya mandó fotos de este lugar: están en revisión.")).toBeTruthy()
     expect(gets).toContain("/spots/12/viewer")
   })
 
-  it("con fotos y sin sesión no pregunta nada", async () => {
+  it("un lugar sin dueño con fotos: debajo, sumar más", async () => {
+    viewer = { ...viewer, photo_slots: 9 }
+    render(<SpotDetail spot={spot("Camping", { open_to_photos: true, images: photos })} />)
+    expect(await screen.findByRole("button", { name: "＋ Sumar fotos" })).toBeTruthy()
+  })
+
+  it("un lugar con dueño: nadie más suma, y sin sesión no pregunta nada", async () => {
     gets = []
-    render(<SpotDetail spot={spot("Camping", { images: [{ cloudinary_public_id: "a", is_main: true }] })} />)
+    render(<SpotDetail spot={spot("Camping", { open_to_photos: false, images: photos })} />)
     await screen.findByText("Cerro Arequita")
     expect(gets).not.toContain("/spots/12/viewer")
-    expect(screen.queryByText(/todavía no tiene fotos/)).toBeNull()
+    expect(screen.queryByRole("button", { name: /Sumar fotos|Subir fotos/ })).toBeNull()
   })
 })

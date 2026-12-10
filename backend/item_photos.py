@@ -10,10 +10,11 @@ reseña (models.ItemPhoto).
 - Hasta 3 por ruta, sector o vía, contando las que están en revisión.
 - Una por reseña: la sube solo su autor, y también pasa por revisión (la
   reseña se publica al instante; la foto, cuando la aprueba el admin).
-- Un lugar publicado sin fotos: cualquier usuario logueado (no el dueño, que
-  las suma desde su panel) puede proponer las primeras, hasta
-  MAX_SPOT_PROPOSAL. De a una persona por vez: mientras las de alguien
-  esperan revisión, nadie más puede mandar. Al aprobarse pasan a la galería
+- Un lugar publicado sin dueño (ownership.has_owner): cualquier usuario
+  logueado puede proponerle fotos, hasta completar las 10 del lugar
+  (contando las que esperan revisión). A uno con dueño no: las suma él desde
+  su panel. De a una persona por vez: mientras las de alguien esperan
+  revisión, nadie más puede mandar. Al aprobarse pasan a la galería
   (spot_images); si se rechazan, el lugar vuelve a quedar abierto.
 - Se suben a Cloudinary con el formato de la carpeta del lugar
   ("{spot_id}/{16 hex}", el que firma can-upload) y se guarda el public_id,
@@ -27,11 +28,11 @@ from sqlalchemy.orm import Session
 from auth import is_admin
 import contributions
 from models import ClimbingRoute, ClimbingSector, Contribution, ItemPhoto, Review, Route, SpotDB, SpotImage
-from ownership import can_manage_spot
+from ownership import can_manage_spot, has_owner
 
 MAX_PHOTOS = 3
-# Cuántas fotos puede proponer quien suma las primeras de un lugar.
-MAX_SPOT_PROPOSAL = 5
+# Las fotos de un lugar (igual que spot_changes.MAX_PHOTOS, que importa este módulo).
+SPOT_MAX_PHOTOS = 10
 # Cuántas fotos admite cada tipo (por defecto MAX_PHOTOS).
 MAX_BY_TARGET = {"review": 1}
 
@@ -264,12 +265,19 @@ def _spot_proposals(db: Session, spot_id: int):
     )
 
 
-def spot_has_photos(db: Session, spot_id: int) -> bool:
-    return db.query(SpotImage.id).filter(SpotImage.spot_id == spot_id).first() is not None
+def open_to_photos(spot: SpotDB) -> bool:
+    """¿Cualquiera con cuenta le puede proponer fotos? Publicado y sin dueño."""
+    return bool(spot.is_approved) and spot.owner_deleted_at is None and not has_owner(spot)
+
+
+def spot_free_slots(db: Session, spot_id: int) -> int:
+    """Cuántas fotos más entran: 10 menos las publicadas y las propuestas."""
+    published = db.query(SpotImage).filter(SpotImage.spot_id == spot_id).count()
+    return max(0, SPOT_MAX_PHOTOS - published - len(_spot_proposals(db, spot_id)))
 
 
 def spot_proposal_state(db: Session, spot: SpotDB, user: dict | None) -> str | None:
-    """Para la página del lugar sin fotos: "mine" si las que esperan revisión
+    """Para la página del lugar: "mine" si las fotos que esperan revisión
     son de quien mira, "other" si son de otra persona, None si no hay."""
     pending = _spot_proposals(db, spot.id)
     if not pending:
@@ -282,24 +290,24 @@ def spot_proposal_blocker(db: Session, spot: SpotDB, user: dict) -> HTTPExceptio
     404 si el lugar no está publicado, 409 si no corresponde."""
     if not spot.is_approved or spot.owner_deleted_at is not None:
         return HTTPException(status_code=404, detail="No encontrado")
-    if spot_has_photos(db, spot.id):
-        return HTTPException(status_code=409, detail="Este lugar ya tiene fotos.")
+    if has_owner(spot) and not is_admin(user):
+        mine = spot.owner_email == user.get("email")
+        return HTTPException(status_code=409, detail="Es tu lugar: sumá las fotos desde Administrar." if mine
+                             else "Este lugar tiene dueño: las fotos las suma él.")
+    if spot_free_slots(db, spot.id) == 0:
+        return HTTPException(status_code=409, detail=f"Este lugar ya tiene el máximo de {SPOT_MAX_PHOTOS} fotos (contando las que están en revisión).")
     if is_admin(user):
         return None
-    if spot.owner_email and spot.owner_email == user.get("email"):
-        return HTTPException(status_code=409, detail="Es tu lugar: sumá las fotos desde Administrar.")
     pending = _spot_proposals(db, spot.id)
     if pending and pending[0].uploaded_by != user.get("email"):
         return HTTPException(status_code=409, detail="Otra persona ya mandó fotos de este lugar y están en revisión.")
-    if len(pending) >= MAX_SPOT_PROPOSAL:
-        return HTTPException(status_code=409, detail=f"Ya mandaste {MAX_SPOT_PROPOSAL} fotos de este lugar: están en revisión.")
     return None
 
 
 def propose_spot_photos(db: Session, spot_id: int, public_ids: list[str], user: dict):
-    """Las primeras fotos de un lugar publicado que no tiene. Del admin van
-    directo a la galería; las demás quedan en revisión, cada una un aporte.
-    Devuelve (creadas, pendientes)."""
+    """Fotos para un lugar publicado sin dueño. Del admin van directo a la
+    galería; las demás quedan en revisión, cada una un aporte. Devuelve
+    (creadas, pendientes)."""
     from spot_changes import attach_photos  # importa este módulo
     spot = db.query(SpotDB).filter(SpotDB.id == spot_id).first()
     if not spot:
@@ -311,10 +319,9 @@ def propose_spot_photos(db: Session, spot_id: int, public_ids: list[str], user: 
         raise blocker
     if not public_ids:
         raise HTTPException(status_code=422, detail="Elegí al menos una foto.")
-    already = len(_spot_proposals(db, spot.id))
-    if already + len(public_ids) > MAX_SPOT_PROPOSAL:
-        free = MAX_SPOT_PROPOSAL - already
-        raise HTTPException(status_code=409, detail=f"Podés mandar hasta {free} {'foto' if free == 1 else 'fotos'} más.")
+    free = spot_free_slots(db, spot.id)
+    if len(public_ids) > free:
+        raise HTTPException(status_code=409, detail=f"Entran {free} {'foto' if free == 1 else 'fotos'} más (el máximo es {SPOT_MAX_PHOTOS}).")
     normalized = []
     for raw in public_ids:
         public_id = normalize_public_id(spot.id, raw)

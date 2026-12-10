@@ -103,6 +103,15 @@ def every(db, model):
     return db.query(model).execution_options(include_pending=True)
 
 
+def add_photo(spot_id: int) -> None:
+    """Una foto publicada: un lugar que no cargó el admin se publica con
+    fotos sí o sí (spot_admin.approve_spot)."""
+    session = SessionLocal()
+    session.add(SpotImage(spot_id=spot_id, cloudinary_public_id=f"viejas/{spot_id}/x", is_main=True, order=0))
+    session.commit()
+    session.close()
+
+
 def new_photo_id(spot_id: int, n: int) -> str:
     """Formato que arma lib/uploadImage.ts, tal como lo devuelve Cloudinary."""
     return f"rumbo/spots/{spot_id}/{n:016x}"

@@ -6,7 +6,7 @@ import pytest
 from alembic import command
 from sqlalchemy import create_engine, text
 
-from conftest import ADMIN, DB_URL, OTHER, OWNER, alembic_config, as_user
+from conftest import ADMIN, DB_URL, OTHER, OWNER, add_photo, alembic_config, as_user
 from models import Category, Contribution, Favorite, Review, SpotDB, User
 
 
@@ -88,6 +88,7 @@ def test_pedido_para_hacerse_cargo_rechazado_se_ve_hasta_cerrarlo(client, make_s
 def test_lo_sugerido_sigue_apareciendo_despues_de_aprobado(client, camping):
     spot_id = create(client, camping, OTHER, responsible=False)
     create(client, camping, OTHER, name="Mío de verdad", responsible=True)
+    add_photo(spot_id)
     pending = client.get("/me/suggested", headers=as_user(OTHER)).json()
     assert [(s["name"], s["status"], s["slug"]) for s in pending] == [("Camping del Arroyo", "pending", None)]
 

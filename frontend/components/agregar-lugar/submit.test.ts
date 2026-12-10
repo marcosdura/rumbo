@@ -315,4 +315,17 @@ describe("lugar nuevo: fotos de sus rutas y sectores", () => {
     expect(calls[4][1]).toMatchObject({ target: "climbing_sector", target_id: 9 })
     expect(calls[5][1]).toMatchObject({ target: "climbing_route", target_id: 50 })
   })
+
+  it("sin fotos no se crea, salvo que lo cargue el admin", async () => {
+    const h = handlers()
+    await submitAgregarLugar({ ...params("Camping", { images: [] }), ...h } as never)
+    expect(h.setError).toHaveBeenCalledWith("Debés subir al menos una imagen.")
+    expect(calls).toEqual([])
+
+    responses = [ok(true, 70), ok(true)]  // lugar y datos del camping, sin fotos
+    const admin = handlers()
+    await submitAgregarLugar({ ...params("Camping", { images: [], isAdmin: true }), ...admin } as never)
+    expect(urls()).toEqual(["/spots", "/spots/70/camping"])
+    expect(admin.setSuccess).toHaveBeenCalled()
+  })
 })

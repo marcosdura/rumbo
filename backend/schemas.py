@@ -523,6 +523,8 @@ class SpotResponse(BaseModel):
     owner_email: str | None = None
     owner_phone: str | None = None
     is_approved: bool = False
+    # Sin dueño: cualquiera con cuenta le puede sumar fotos (item_photos).
+    open_to_photos: bool = False
     is_public: Optional[bool] = None
     public_transport: Optional[str] = None
 

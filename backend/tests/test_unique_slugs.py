@@ -43,7 +43,7 @@ def test_crear_un_lugar_con_el_slug_de_otro_no_es_un_500(client, db):
 
 def test_aprobar_un_lugar_sin_slug_no_choca(client, db, make_spot):
     make_spot(name="Laguna", slug="laguna")
-    spot = make_spot(name="Laguna!", slug=None, approved=False)
+    spot = make_spot(name="Laguna!", slug=None, approved=False, photos=1)
     r = client.patch(f"/admin/spots/{spot.id}/approve", params={"approved": True}, headers=as_user(ADMIN))
     assert r.status_code == 200, r.text
     db.refresh(spot)

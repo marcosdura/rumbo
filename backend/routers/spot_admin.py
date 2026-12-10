@@ -123,6 +123,11 @@ def approve_spot(request: Request, spot_id: int, approved: bool, db: Session = D
     spot = db.query(SpotDB).filter(SpotDB.id == spot_id).first()
     if not spot:
         raise HTTPException(status_code=404, detail="Spot not found")
+    # Un lugar que cargó otra persona (el dueño o un visitante) se publica con
+    # fotos sí o sí; sin fotos, solo los que carga el admin. (Las fotos se
+    # suben después de crear el lugar y una subida puede fallar.)
+    if approved and spot.owner_email != ADMIN_EMAIL and not db.query(SpotImage.id).filter(SpotImage.spot_id == spot.id).first():
+        raise HTTPException(status_code=409, detail="Este lugar no tiene fotos: hace falta al menos una para publicarlo. Podés sumarlas desde Editar.")
     if not approved:
         unpublish_spot(db, spot, by=admin.get("email"))
     was_approved = spot.is_approved

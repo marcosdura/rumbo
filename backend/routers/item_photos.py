@@ -14,12 +14,12 @@ router = APIRouter(tags=["photos"])
 
 
 class PhotosCreate(BaseModel):
-    # "spot": las primeras fotos de un lugar que no tiene (target_id es el lugar).
+    # "spot": fotos de un lugar sin dueño (target_id es el lugar).
     target: Literal["trekking_route", "climbing_sector", "climbing_route", "review", "spot"]
     target_id: int
     # Los public_id que devolvió Cloudinary ("rumbo/spots/{spot_id}/{16 hex}").
     # El tope de cada destino lo valida item_photos.
-    public_ids: list[str] = Field(min_length=1, max_length=item_photos.MAX_SPOT_PROPOSAL)
+    public_ids: list[str] = Field(min_length=1, max_length=item_photos.SPOT_MAX_PHOTOS)
 
 
 @router.post("/photos")

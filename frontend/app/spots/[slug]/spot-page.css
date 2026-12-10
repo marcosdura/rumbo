@@ -119,6 +119,9 @@
    deslizables (SpotImagesMobile). En la compu no se ven. */
 .spot-mobile-bar { display: none; }
 .spot-mobile-only { display: none; }
+/* La galería y, debajo, sumar fotos (CommunityPhotos); sin nada que mostrar, la fila no ocupa lugar. */
+.spot-photos-block { display: flex; flex-direction: column; gap: 12px; }
+.spot-community-photos:empty { display: none; }
 .action-btn.is-icon { padding: 9px 11px; }
 .spot-mobile-photos { position: relative; margin: 0 0 18px; border-radius: 16px; overflow: hidden; }
 .spot-mobile-photos-actions { position: absolute; top: 10px; right: 10px; }
@@ -168,6 +171,9 @@
   .spot-mobile-bar .rating-badge .star { font-size: 15px; }
   .spot-mobile-only { display: block; }
   .spot-desktop-only { display: none; }
+  /* En el celular la galería va arriba: el bloque solo lleva la fila, con su margen. */
+  .spot-photos-block { margin-bottom: 0 !important; }
+  .spot-community-photos { margin-bottom: 18px; }
   /* Guardar y compartir ya están en la barra de arriba. */
   .spot-actions { display: none; }
   .spot-page-inner {
