@@ -96,7 +96,7 @@ def assert_photo_limit(db: Session, spot_id: int, adding: int):
         )
 
 
-def _attach_photos(db: Session, spot: SpotDB, public_ids):
+def attach_photos(db: Session, spot: SpotDB, public_ids):
     """Crea las filas de spot_images para fotos ya subidas. Van al final del
     orden; si el spot se quedó sin principal (el dueño borró todas mientras
     el pedido esperaba), la primera nueva pasa a serlo."""
@@ -199,7 +199,7 @@ def execute_spot_edit(db: Session, spot: SpotDB, plan: dict, requested_by: str):
     for field, value in plan["apply"].items():
         setattr(spot, field, value)
     if plan["photos_direct"]:
-        _attach_photos(db, spot, plan["photos_direct"])
+        attach_photos(db, spot, plan["photos_direct"])
 
     request = None
     if plan["pending"] or plan["photos_added"]:
@@ -232,7 +232,7 @@ def apply_request_to_spot(db: Session, request: SpotChangeRequest):
             setattr(spot, field, request.changes[field]["to"])
     if LOCATION in request.changes:
         spot.lat, spot.lng = request.changes[LOCATION]["to"]
-    _attach_photos(db, spot, request.changes.get("photos_added", []))
+    attach_photos(db, spot, request.changes.get("photos_added", []))
 
 
 def unpublish_spot(db: Session, spot: SpotDB, by: str):

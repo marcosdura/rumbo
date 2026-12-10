@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session, joinedload
 
 import contributions
+import item_photos
 from auth import get_current_admin_user, get_current_user, get_current_user_required, is_admin
 from database import get_db
 from limiter import limiter
@@ -36,8 +37,11 @@ def spot_viewer(spot_id: int, db: Session = Depends(get_db), user: dict | None =
     spot = db.query(SpotDB).filter(SpotDB.id == spot_id).first()
     if not spot:
         raise HTTPException(status_code=404, detail="Spot not found")
+    # Sin fotos: si alguien ya mandó las primeras ("mine" / "other").
+    no_photos = not item_photos.spot_has_photos(db, spot.id)
     if not user:
-        return {"is_owner": False, "is_admin": False, "pending": []}
+        return {"is_owner": False, "is_admin": False, "pending": [],
+                "photo_proposal": item_photos.spot_proposal_state(db, spot, None) if no_photos else None}
     pending = (
         db.query(Contribution)
         .filter(
@@ -52,6 +56,7 @@ def spot_viewer(spot_id: int, db: Session = Depends(get_db), user: dict | None =
         "is_owner": spot.owner_email == user.get("email"),
         "is_admin": is_admin(user),
         "pending": [{"id": c.id, "kind": c.kind, "title": c.title} for c in pending],
+        "photo_proposal": item_photos.spot_proposal_state(db, spot, user) if no_photos else None,
     }
 
 

@@ -53,11 +53,13 @@ def test_una_playa_aprobada_no_figura_en_tus_lugares(client, beach, make_spot):
     assert names == ["Mi camping"]
 
 
-def test_nadie_mas_sube_fotos_a_una_playa(client, beach):
+def test_nadie_mas_sube_fotos_a_una_playa(client, make_spot):
     # Antes las escuelas guardaban sus fotos en la carpeta de la playa; ahora
-    # cada escuela es un lugar y sube las suyas.
+    # cada escuela es un lugar y sube las suyas. (A una playa sin fotos
+    # cualquiera le propone las primeras: test_spot_photo_proposals.py.)
+    beach = make_spot(name="Playa Brava", category="Surf", photos=1)
     r = client.get(f"/spots/{beach.id}/can-upload", params={"public_id": f"{beach.id}/{1:016x}"}, headers=as_user(THIRD))
-    assert r.status_code == 403
+    assert r.status_code == 409
 
 
 # -------- Escuelas con dueño propio --------

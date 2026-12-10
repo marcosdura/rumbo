@@ -50,8 +50,10 @@ async function uploadSigned(file: File, publicId: string, signatureUrl: string, 
     body: JSON.stringify(signatureBody),
   })
   if (!sigRes.ok) {
-    // Llegó al tope de fotos (por hora o por día): el motivo, para mostrarlo.
+    // Llegó al tope de fotos (por hora o por día), o no se puede (409): el
+    // motivo, para mostrarlo.
     if (sigRes.status === 429) throw new Error((await sigRes.json().catch(() => null))?.error ?? "Subiste muchas fotos. Probá de nuevo más tarde.")
+    if (sigRes.status === 409) throw new Error((await sigRes.json().catch(() => null))?.error ?? "No se pudo subir la foto.")
     throw new Error("No se pudo obtener la firma de upload")
   }
   const { signature, timestamp, folder, apiKey, cloudName, allowedFormats, overwrite } = await sigRes.json()

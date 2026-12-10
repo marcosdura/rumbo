@@ -135,6 +135,10 @@ def approve(db: Session, contribution: Contribution, by: str):
         # Lo que la ruta no tenía cargado sale del recorrido; lo cargado no se pisa.
         import route_tracks  # importa este módulo
         route_tracks.fill_route_from_track(item)
+    if contribution.kind == "photo" and item.is_spot_photo:
+        # Una de las primeras fotos del lugar: pasa a su galería.
+        import item_photos as item_photos_domain  # importa este módulo
+        item_photos_domain.publish_spot_photo(db, item)
     if contribution.kind == "experience":
         # Crear una experiencia suma su categoría al spot (lo hace aparecer
         # en esas búsquedas). Pendiente, se posterga hasta acá.

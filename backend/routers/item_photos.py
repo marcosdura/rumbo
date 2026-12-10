@@ -14,10 +14,12 @@ router = APIRouter(tags=["photos"])
 
 
 class PhotosCreate(BaseModel):
-    target: Literal["trekking_route", "climbing_sector", "climbing_route", "review"]
+    # "spot": las primeras fotos de un lugar que no tiene (target_id es el lugar).
+    target: Literal["trekking_route", "climbing_sector", "climbing_route", "review", "spot"]
     target_id: int
     # Los public_id que devolvió Cloudinary ("rumbo/spots/{spot_id}/{16 hex}").
-    public_ids: list[str] = Field(min_length=1, max_length=item_photos.MAX_PHOTOS)
+    # El tope de cada destino lo valida item_photos.
+    public_ids: list[str] = Field(min_length=1, max_length=item_photos.MAX_SPOT_PROPOSAL)
 
 
 @router.post("/photos")
@@ -25,6 +27,10 @@ class PhotosCreate(BaseModel):
 def add_photos(request: Request, body: PhotosCreate, db: Session = Depends(get_db), user: dict = Depends(get_current_user_required)):
     """Fotos de una ruta de trekking, un sector o una vía (item_photos.py).
     Todas pasan por revisión, salvo las del admin."""
+    if body.target == "spot":
+        public_ids, pending = item_photos.propose_spot_photos(db, body.target_id, body.public_ids, user)
+        db.commit()
+        return {"pending": pending, "photos": [{"cloudinary_public_id": p} for p in public_ids]}
     created = item_photos.add_photos(db, body.target, body.target_id, body.public_ids, user)
     db.commit()
     return {

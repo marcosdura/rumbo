@@ -542,15 +542,16 @@ class ItemPhoto(ReviewedContent, Base):
     por revisión (salvo el admin): cada una es un aporte.
 
     Una sola tabla para los tres: subir, revisar, borrar y el tope de 3 son
-    el mismo código; las FK mantienen el borrado en cascada. Exactamente una
-    de las cuatro FK va cargada."""
+    el mismo código; las FK mantienen el borrado en cascada. A lo sumo una
+    de las cuatro FK va cargada: sin ninguna, es una foto propuesta para un
+    lugar que no tiene (en revisión; al aprobarse pasa a spot_images)."""
     __tablename__ = "item_photos"
     __table_args__ = (
         CheckConstraint(
             "(CASE WHEN trekking_route_id IS NULL THEN 0 ELSE 1 END)"
             " + (CASE WHEN climbing_sector_id IS NULL THEN 0 ELSE 1 END)"
             " + (CASE WHEN climbing_route_id IS NULL THEN 0 ELSE 1 END)"
-            " + (CASE WHEN review_id IS NULL THEN 0 ELSE 1 END) = 1",
+            " + (CASE WHEN review_id IS NULL THEN 0 ELSE 1 END) <= 1",
             name="item_photos_one_target",
         ),
     )
@@ -572,9 +573,17 @@ class ItemPhoto(ReviewedContent, Base):
     climbing_sector = relationship("ClimbingSector")
     climbing_route = relationship("ClimbingRoute")
     review = relationship("Review")
+    spot = relationship("SpotDB")
+
+    @property
+    def is_spot_photo(self):
+        """Propuesta para la galería del lugar (sin ruta, sector, vía ni reseña)."""
+        return not (self.trekking_route_id or self.climbing_sector_id or self.climbing_route_id or self.review_id)
 
     @property
     def target_name(self):
+        if self.is_spot_photo:
+            return self.spot.name if self.spot else None
         if self.review is not None:
             return f"la reseña de {self.review.spot.name}" if self.review.spot else "una reseña"
         target = self.trekking_route or self.climbing_sector or self.climbing_route

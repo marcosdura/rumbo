@@ -40,6 +40,13 @@ describe("firma de subida a Cloudinary", () => {
     expect((await res.json()).error).toBe("Llegaste al máximo de fotos por hoy. Probá de nuevo mañana.")
   })
 
+  it("si no se puede (409), dice por qué", async () => {
+    canUpload = async () => { throw new ApiError(409, "Otra persona ya mandó fotos de este lugar y están en revisión.") }
+    const res = await post()
+    expect(res.status).toBe(409)
+    expect((await res.json()).error).toBe("Otra persona ya mandó fotos de este lugar y están en revisión.")
+  })
+
   it("cualquier otro rechazo del backend, 403", async () => {
     canUpload = async () => { throw new ApiError(403, "No autorizado") }
     expect((await post()).status).toBe(403)

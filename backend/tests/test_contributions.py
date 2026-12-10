@@ -307,7 +307,7 @@ def test_owner_content_solo_para_el_duenio(client, make_spot):
 
 def test_viewer_sin_sesion(client, make_spot):
     spot = make_spot()
-    assert client.get(f"/spots/{spot.id}/viewer").json() == {"is_owner": False, "is_admin": False, "pending": []}
+    assert client.get(f"/spots/{spot.id}/viewer").json() == {"is_owner": False, "is_admin": False, "pending": [], "photo_proposal": None}
 
 
 def test_viewer_duenio_y_sus_pendientes(client, make_spot):

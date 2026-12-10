@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react"
 
 // Página pública de un lugar: qué accesos para sumar contenido ve cada uno.
 let session: { id_token: string } | null = null
-let viewer = { is_owner: false, is_admin: false, pending: [] as { id: number; kind: string; title: string }[] }
+let viewer = { is_owner: false, is_admin: false, pending: [] as { id: number; kind: string; title: string }[], photo_proposal: null as string | null } as { is_owner: boolean; is_admin: boolean; pending: { id: number; kind: string; title: string }[]; photo_proposal?: string | null }
 vi.mock("next-auth/react", () => ({ useSession: () => ({ data: session }) }))
 let navigation: string[] = []
 vi.mock("next/navigation", () => ({
@@ -43,7 +43,7 @@ function spot(category: string, extra: Record<string, unknown> = {}) {
 
 afterEach(() => {
   session = null
-  viewer = { is_owner: false, is_admin: false, pending: [] }
+  viewer = { is_owner: false, is_admin: false, pending: [], photo_proposal: null }
 })
 
 describe("Página del lugar en el celular", () => {
@@ -304,5 +304,23 @@ describe("Vista previa (admin o dueño)", () => {
     render(<SpotDetail spot={spot("Camping")} />)
     await screen.findByText("Cerro Arequita")
     expect(screen.queryByText(/Vista previa/)).toBeNull()
+  })
+})
+
+describe("Lugar sin fotos", () => {
+  it("en vez de la galería invita a sumar las primeras; si alguien ya mandó, lo dice (también sin sesión)", async () => {
+    gets = []
+    viewer = { ...viewer, photo_proposal: "other" }
+    render(<SpotDetail spot={spot("Camping")} />)
+    expect(await screen.findByText("Alguien ya mandó fotos de este lugar: están en revisión.")).toBeTruthy()
+    expect(gets).toContain("/spots/12/viewer")
+  })
+
+  it("con fotos y sin sesión no pregunta nada", async () => {
+    gets = []
+    render(<SpotDetail spot={spot("Camping", { images: [{ cloudinary_public_id: "a", is_main: true }] })} />)
+    await screen.findByText("Cerro Arequita")
+    expect(gets).not.toContain("/spots/12/viewer")
+    expect(screen.queryByText(/todavía no tiene fotos/)).toBeNull()
   })
 })

@@ -55,5 +55,9 @@ def test_no_se_puede_reusar_una_foto_de_un_pedido_pendiente(client, make_spot):
 
 
 def test_spot_ajeno(client, make_spot):
-    spot = make_spot()
-    assert can_upload(client, spot.id, f"{spot.id}/0123456789abcdef", user=OTHER).status_code == 403
+    # Un ajeno sube fotos de un lugar ajeno solo si es publicado y no tiene
+    # ninguna (las primeras, en revisión: test_spot_photo_proposals.py).
+    spot = make_spot(photos=1)
+    assert can_upload(client, spot.id, f"{spot.id}/0123456789abcdef", user=OTHER).status_code == 409
+    hidden = make_spot(name="Oculto", approved=False)
+    assert can_upload(client, hidden.id, f"{hidden.id}/0123456789abcdef", user=OTHER).status_code == 403

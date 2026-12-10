@@ -339,7 +339,12 @@ def can_upload_image(request: Request, spot_id: int, public_id: str, db: Session
         or db.query(models.Review).filter(models.Review.spot_id == spot.id, models.Review.user_id == user.get("sub")).first() is not None
     )
     if not can_manage_spot(spot, user) and not community_photos:
-        raise HTTPException(status_code=403, detail="No autorizado")
+        # Las primeras fotos de un lugar publicado que no tiene (item_photos).
+        blocker = item_photos_domain.spot_proposal_blocker(db, spot, user)
+        if blocker and blocker.status_code == 404:
+            raise HTTPException(status_code=403, detail="No autorizado")
+        if blocker:
+            raise blocker
     #
     # El formato es el que arma lib/uploadImage.ts: "{spot_id}/{16 hex}".
     # Exigirlo acá ata cada foto nueva a su spot y deja afuera cualquier id

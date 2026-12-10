@@ -20,6 +20,7 @@ import FavoriteButton from "@/components/spot-detail/FavoriteButton"
 import ReviewsSection from "@/components/spot-detail/ReviewsSection"
 import SpotImages from "../../../components/spot-detail/SpotImages"
 import SpotImagesMobile from "@/components/spot-detail/SpotImagesMobile"
+import NoPhotos, { type PhotoProposal } from "@/components/spot-detail/NoPhotos"
 import ShareModal from "@/components/spot-detail/ShareModal"
 import MotorhomeCard from "../../../components/spot-detail/MotorhomeCard"
 import CampingCard from "../../../components/spot-detail/CampingCard"
@@ -83,6 +84,8 @@ const STAY_TYPE_ORDER = ["Camping", "Glamping", "Motorhome"]
 // Cuántas actividades se ven en el celular antes del +n (una sola línea).
 const MOBILE_ACTIVITIES = 2
 
+type Viewer = { is_owner: boolean; pending: PendingContribution[]; photo_proposal: PhotoProposal }
+
 const MapCard = dynamic(() => import("../../../components/spots/MapCard"), { ssr: false })
 
 // preview: la vista previa del admin o del dueño (/dashboard/spots/[id]/vista-previa):
@@ -96,16 +99,20 @@ function SpotDetail({ spot, preview = false }: { spot: SpotPageData; preview?: b
   const [showShare, setShowShare] = useState(false)
   const router = useRouter()
   const { data: session, status } = useSession()
-  // Quién mira: si es el dueño y qué aportes suyos están en revisión acá.
-  // La página se genera en el servidor sin sesión; esto lo pide el navegador.
-  const [viewer, setViewer] = useState<{ is_owner: boolean; pending: PendingContribution[] }>({ is_owner: false, pending: [] })
+  const hasPhotos = (spot.images?.length ?? 0) > 0
+  // Quién mira: si es el dueño y qué aportes suyos están en revisión acá; y,
+  // si el lugar no tiene fotos, si alguien ya mandó las primeras. La página
+  // se genera en el servidor sin sesión; esto lo pide el navegador (sin
+  // sesión, solo si no tiene fotos).
+  const [viewer, setViewer] = useState<Viewer>({ is_owner: false, pending: [], photo_proposal: null })
 
   useEffect(() => {
-    if (!spot?.id || !session?.id_token) return
-    api.get<{ is_owner: boolean; pending: PendingContribution[] }>(`/spots/${spot.id}/viewer`, { token: session.id_token })
+    if (!spot?.id || status === "loading") return
+    if (!session?.id_token && hasPhotos) return
+    api.get<Viewer>(`/spots/${spot.id}/viewer`, { token: session?.id_token })
       .then(({ data }) => setViewer(data))
       .catch(() => {})  // sin esto la página funciona igual, solo sin los accesos
-  }, [spot?.id, session?.id_token])
+  }, [spot?.id, session?.id_token, status, hasPhotos])
 
   // Visita para la métrica de populares (backend/views.py): una vez que se
   // sabe si hay sesión, para no contar a la misma persona como dos. El
@@ -120,7 +127,6 @@ function SpotDetail({ spot, preview = false }: { spot: SpotPageData; preview?: b
   // antes se pedía aparte y se veía "★ —" hasta que llegaba.
   const reviewCount = spot.review_count ?? 0
   const activities = spot.categories && spot.categories.length > 0 ? spot.categories : spot.category ? [spot.category] : []
-  const hasPhotos = (spot.images?.length ?? 0) > 0
   const rating = (
   <span className="rating-badge">
     <span className="star">★</span>
@@ -254,10 +260,17 @@ function SpotDetail({ spot, preview = false }: { spot: SpotPageData; preview?: b
             {viewer.is_owner && <OwnerBar spotId={spot.id} />}
             <PendingNotice pending={viewer.pending} />
 
-            {/* Imágenes */}
-            <div className="fade-up fade-up-2 spot-desktop-only" style={{ marginBottom: spot.is_public != null ? 12 : 36 }}>
-              <SpotImages images={spot.images} name={spot.name} />
-            </div>
+            {/* Imágenes. Sin fotos, en su lugar, la invitación a sumar las
+                primeras (también en el celular). */}
+            {hasPhotos ? (
+              <div className="fade-up fade-up-2 spot-desktop-only" style={{ marginBottom: spot.is_public != null ? 12 : 36 }}>
+                <SpotImages images={spot.images} name={spot.name} />
+              </div>
+            ) : (
+              <div className="fade-up fade-up-2" style={{ marginBottom: spot.is_public != null ? 12 : 36 }}>
+                <NoPhotos spotId={spot.id} name={spot.name} proposal={viewer.photo_proposal} isOwner={viewer.is_owner} preview={preview} />
+              </div>
+            )}
 
             {/* Banner acceso público/privado */}
             {spot.is_public != null && (

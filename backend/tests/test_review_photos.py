@@ -14,7 +14,8 @@ AUTHOR = "ana@test.com"
 
 
 def setup(client, db, make_spot):
-    spot = make_spot(owner=OWNER)
+    # Con fotos: a uno sin fotos cualquiera le puede proponer las primeras.
+    spot = make_spot(owner=OWNER, photos=1)
     db.add(User(id=AUTHOR, email=AUTHOR))
     db.commit()
     review = client.post(f"/reviews/{spot.id}", json={"rating": 5, "comment": "Hermoso"}, headers=as_user(AUTHOR)).json()
@@ -42,7 +43,7 @@ def test_quien_resena_puede_pedir_la_firma_y_otro_no(client, db, make_spot):
     spot, _ = setup(client, db, make_spot)
     can = lambda user: client.get(f"/spots/{spot.id}/can-upload", params={"public_id": f"{spot.id}/{9:016x}"}, headers=as_user(user)).status_code
     assert can(AUTHOR) == 200
-    assert can(OTHER) == 403
+    assert can(OTHER) == 409
 
 
 def test_la_foto_queda_en_revision_y_solo_el_autor_la_ve_hasta_aprobarla(client, db, make_spot):

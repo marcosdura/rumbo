@@ -24,9 +24,10 @@ export async function POST(req: Request) {
       params: { public_id: publicId },
     });
   } catch (e) {
-    // El tope de subidas por usuario (backend/uploads.py): se dice tal cual.
-    if (e instanceof ApiError && e.status === 429) {
-      return NextResponse.json({ error: e.message }, { status: 429 });
+    // El tope de subidas por usuario (backend/uploads.py), o por qué no se
+    // puede (409: "Otra persona ya mandó fotos de este lugar..."): se dice tal cual.
+    if (e instanceof ApiError && (e.status === 429 || e.status === 409)) {
+      return NextResponse.json({ error: e.message }, { status: e.status });
     }
     return NextResponse.json({ error: "No autorizado para subir a este spot" }, { status: 403 });
   }

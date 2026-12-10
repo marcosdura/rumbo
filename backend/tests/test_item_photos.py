@@ -103,9 +103,10 @@ def test_no_a_una_ruta_de_un_lugar_sin_publicar(client, db, make_spot):
 def test_cualquiera_puede_pedir_firma_para_subir_en_un_lugar_con_rutas(client, world, make_spot):
     c = world["cerro"]
     assert client.get(f"/spots/{c.id}/can-upload", params={"public_id": f"{c.id}/{9:016x}"}, headers=as_user(OTHER)).status_code == 200
-    # Un camping ajeno sin rutas ni sectores: no.
-    camping = make_spot(name="Camping", category="Camping")
-    assert client.get(f"/spots/{camping.id}/can-upload", params={"public_id": f"{camping.id}/{9:016x}"}, headers=as_user(OTHER)).status_code == 403
+    # Un camping ajeno con fotos y sin rutas ni sectores: no (sin fotos, sí:
+    # las primeras, test_spot_photo_proposals.py).
+    camping = make_spot(name="Camping", category="Camping", photos=1)
+    assert client.get(f"/spots/{camping.id}/can-upload", params={"public_id": f"{camping.id}/{9:016x}"}, headers=as_user(OTHER)).status_code == 409
 
 
 def test_can_upload_no_reusa_una_foto_de_ruta(client, world):

@@ -10,6 +10,11 @@ reseña (models.ItemPhoto).
 - Hasta 3 por ruta, sector o vía, contando las que están en revisión.
 - Una por reseña: la sube solo su autor, y también pasa por revisión (la
   reseña se publica al instante; la foto, cuando la aprueba el admin).
+- Un lugar publicado sin fotos: cualquier usuario logueado (no el dueño, que
+  las suma desde su panel) puede proponer las primeras, hasta
+  MAX_SPOT_PROPOSAL. De a una persona por vez: mientras las de alguien
+  esperan revisión, nadie más puede mandar. Al aprobarse pasan a la galería
+  (spot_images); si se rechazan, el lugar vuelve a quedar abierto.
 - Se suben a Cloudinary con el formato de la carpeta del lugar
   ("{spot_id}/{16 hex}", el que firma can-upload) y se guarda el public_id,
   como las fotos de los lugares.
@@ -21,10 +26,12 @@ from sqlalchemy.orm import Session
 
 from auth import is_admin
 import contributions
-from models import ClimbingRoute, ClimbingSector, Contribution, ItemPhoto, Review, Route, SpotImage
+from models import ClimbingRoute, ClimbingSector, Contribution, ItemPhoto, Review, Route, SpotDB, SpotImage
 from ownership import can_manage_spot
 
 MAX_PHOTOS = 3
+# Cuántas fotos puede proponer quien suma las primeras de un lugar.
+MAX_SPOT_PROPOSAL = 5
 # Cuántas fotos admite cada tipo (por defecto MAX_PHOTOS).
 MAX_BY_TARGET = {"review": 1}
 
@@ -238,3 +245,100 @@ def review_photos(db: Session, review_ids: list[int], mine: set[int] = frozenset
         if p.is_approved or p.review_id in mine:
             result[p.review_id] = {"id": p.id, "cloudinary_public_id": p.cloudinary_public_id, "pending": not p.is_approved}
     return result
+
+
+# -------- Las primeras fotos de un lugar --------
+
+def _spot_proposals(db: Session, spot_id: int):
+    """Las fotos propuestas para la galería del lugar que esperan revisión."""
+    return (
+        db.query(ItemPhoto).execution_options(include_pending=True)
+        .filter(
+            ItemPhoto.spot_id == spot_id,
+            ItemPhoto.is_approved == False,  # noqa: E712
+            ItemPhoto.trekking_route_id.is_(None), ItemPhoto.climbing_sector_id.is_(None),
+            ItemPhoto.climbing_route_id.is_(None), ItemPhoto.review_id.is_(None),
+        )
+        .order_by(ItemPhoto.id)
+        .all()
+    )
+
+
+def spot_has_photos(db: Session, spot_id: int) -> bool:
+    return db.query(SpotImage.id).filter(SpotImage.spot_id == spot_id).first() is not None
+
+
+def spot_proposal_state(db: Session, spot: SpotDB, user: dict | None) -> str | None:
+    """Para la página del lugar sin fotos: "mine" si las que esperan revisión
+    son de quien mira, "other" si son de otra persona, None si no hay."""
+    pending = _spot_proposals(db, spot.id)
+    if not pending:
+        return None
+    return "mine" if user and pending[0].uploaded_by == user.get("email") else "other"
+
+
+def spot_proposal_blocker(db: Session, spot: SpotDB, user: dict) -> HTTPException | None:
+    """Por qué `user` no puede proponer fotos para `spot` (None si puede):
+    404 si el lugar no está publicado, 409 si no corresponde."""
+    if not spot.is_approved or spot.owner_deleted_at is not None:
+        return HTTPException(status_code=404, detail="No encontrado")
+    if spot_has_photos(db, spot.id):
+        return HTTPException(status_code=409, detail="Este lugar ya tiene fotos.")
+    if is_admin(user):
+        return None
+    if spot.owner_email and spot.owner_email == user.get("email"):
+        return HTTPException(status_code=409, detail="Es tu lugar: sumá las fotos desde Administrar.")
+    pending = _spot_proposals(db, spot.id)
+    if pending and pending[0].uploaded_by != user.get("email"):
+        return HTTPException(status_code=409, detail="Otra persona ya mandó fotos de este lugar y están en revisión.")
+    if len(pending) >= MAX_SPOT_PROPOSAL:
+        return HTTPException(status_code=409, detail=f"Ya mandaste {MAX_SPOT_PROPOSAL} fotos de este lugar: están en revisión.")
+    return None
+
+
+def propose_spot_photos(db: Session, spot_id: int, public_ids: list[str], user: dict):
+    """Las primeras fotos de un lugar publicado que no tiene. Del admin van
+    directo a la galería; las demás quedan en revisión, cada una un aporte.
+    Devuelve (creadas, pendientes)."""
+    from spot_changes import attach_photos  # importa este módulo
+    spot = db.query(SpotDB).filter(SpotDB.id == spot_id).first()
+    if not spot:
+        raise HTTPException(status_code=404, detail="No encontrado")
+    # Serializa dos propuestas al mismo tiempo (en SQLite no hace nada).
+    db.query(SpotDB.id).filter(SpotDB.id == spot.id).with_for_update().first()
+    blocker = spot_proposal_blocker(db, spot, user)
+    if blocker:
+        raise blocker
+    if not public_ids:
+        raise HTTPException(status_code=422, detail="Elegí al menos una foto.")
+    already = len(_spot_proposals(db, spot.id))
+    if already + len(public_ids) > MAX_SPOT_PROPOSAL:
+        free = MAX_SPOT_PROPOSAL - already
+        raise HTTPException(status_code=409, detail=f"Podés mandar hasta {free} {'foto' if free == 1 else 'fotos'} más.")
+    normalized = []
+    for raw in public_ids:
+        public_id = normalize_public_id(spot.id, raw)
+        if not public_id:
+            raise HTTPException(status_code=400, detail="Foto con formato inválido")
+        if public_id in normalized or is_public_id_used(db, public_id):
+            raise HTTPException(status_code=409, detail="Esa foto ya está cargada")
+        normalized.append(public_id)
+
+    if is_admin(user):
+        attach_photos(db, spot, normalized)
+        return normalized, False
+    for public_id in normalized:
+        photo = ItemPhoto(spot_id=spot.id, cloudinary_public_id=public_id, uploaded_by=user.get("email"))
+        db.add(photo)
+        db.flush()
+        contributions.register(db, "photo", photo, spot, user, True)
+    return normalized, True
+
+
+def publish_spot_photo(db: Session, photo: ItemPhoto):
+    """Al aprobarla: pasa a la galería del lugar (al final; la primera queda
+    de portada) y deja de ser un aporte suelto."""
+    from spot_changes import assert_photo_limit, attach_photos  # importa este módulo
+    assert_photo_limit(db, photo.spot_id, 1)
+    attach_photos(db, photo.spot, [photo.cloudinary_public_id])
+    db.delete(photo)
