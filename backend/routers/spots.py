@@ -76,7 +76,13 @@ def suggest_spots(request: Request, q: str = Query(min_length=2, max_length=80),
 
 @router.get("/spots/nearby")
 @limiter.limit("30/minute")
-def nearby_spots(request: Request, lat: float, lng: float, db: Session = Depends(get_db)):
+def nearby_spots(
+    request: Request,
+    # Con inf (o 1e309) era un 500: cos(inf) no existe.
+    lat: float = Query(ge=-90, le=90, allow_inf_nan=False),
+    lng: float = Query(ge=-180, le=180, allow_inf_nan=False),
+    db: Session = Depends(get_db),
+):
     """Lugares publicados a menos de 1 km de un punto: agregar-lugar avisa
     "¿Es alguno de estos?" al marcar la ubicación, para no cargar uno que ya
     existe con otro nombre. Primero se acota con un recuadro (barato) y
@@ -143,7 +149,8 @@ def get_spots(
     near: Optional[str] = Query(default=None, max_length=80),
     sort: Optional[str] = Query(default="recent"),  # recent | oldest
     limit: int = Query(default=24, ge=1, le=100),
-    offset: int = Query(default=0, ge=0),
+    # Con un número enorme era un 500 (no entra en un entero de la base).
+    offset: int = Query(default=0, ge=0, le=1_000_000),
 ):
     query = build_spots_filter_query(
         db, activity=activity, department=department, q=q, difficulty=difficulty,

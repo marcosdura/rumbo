@@ -71,7 +71,7 @@ def build_review_router(*, prefix, tags, review_model, fk_field, parent_model, p
         response: Response,
         db: Session = Depends(get_db),
         limit: int = Query(default=10, ge=1, le=50),
-        offset: int = Query(default=0, ge=0),
+        offset: int = Query(default=0, ge=0, le=1_000_000),
         user: Optional[dict] = Depends(get_current_user),
     ):
         base = db.query(review_model).filter(fk_column == parent_id)

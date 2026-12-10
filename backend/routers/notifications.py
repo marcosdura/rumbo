@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 
 from limiter import limiter
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 from sqlalchemy.orm import Session
 
 import notifications
@@ -13,7 +13,7 @@ router = APIRouter(prefix="/notifications", tags=["notifications"])
 
 
 @router.get("/")
-def my_notifications(limit: int = 50, offset: int = 0, db: Session = Depends(get_db), user: dict = Depends(get_current_user_required)):
+def my_notifications(limit: int = 50, offset: int = Query(default=0, ge=0, le=1_000_000), db: Session = Depends(get_db), user: dict = Depends(get_current_user_required)):
     """De la más nueva a la más vieja, de a `limit` (hasta 100). `has_more`:
     hay más para "Ver más" (antes la página mostraba las últimas 100 y las
     anteriores no se podían ver)."""
