@@ -79,9 +79,12 @@ export function priceLabel(spot: CardSpot): string | null {
 
 // "Abre en noviembre" si hoy está fuera de temporada. La temporada puede
 // cruzar el año (de noviembre a marzo).
+// Un mes de verdad (1 a 12). Con otro valor, la página decía "abre en undefined".
+export const isMonth = (m: number | null | undefined): m is number => Number.isInteger(m) && m! >= 1 && m! <= 12
+
 export function seasonNotice(spot: CardSpot, now = new Date()): string | null {
   const start = spot.season_start, end = spot.season_end
-  if (!start || !end) return null
+  if (!isMonth(start) || !isMonth(end)) return null
   const month = now.getMonth() + 1
   const open = start <= end ? month >= start && month <= end : month >= start || month <= end
   return open ? null : `Abre en ${MONTHS[start - 1]}`

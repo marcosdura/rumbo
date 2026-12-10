@@ -23,9 +23,17 @@ export interface ApiResult<T> {
 // validación (422): ahí es una lista de objetos, y mostrarlo tal cual
 // quedaba "[object Object]" en pantalla.
 export const INVALID_DATA_MESSAGE = "Algún dato no es válido. Revisalo e intentá de nuevo."
+// Las reglas propias del backend (schemas.py) traen su mensaje en
+// castellano detrás de "Value error, ": ese se muestra.
+const VALUE_ERROR = "Value error, "
 function detailMessage(detail: unknown): string {
   if (typeof detail === "string") return detail
   if (detail == null) return ""
+  if (Array.isArray(detail)) {
+    const own = detail.map(d => (d as { msg?: unknown })?.msg).find(
+      (m): m is string => typeof m === "string" && m.startsWith(VALUE_ERROR))
+    if (own) return own.slice(VALUE_ERROR.length)
+  }
   return INVALID_DATA_MESSAGE
 }
 

@@ -18,15 +18,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from slugs import generate_slug  # noqa: E402
 from text_search import normalize as fold  # noqa: E402
-
-# Los de place_import.py (que no se importa: abre la base).
-DEPARTMENTS = [
-    "Artigas", "Canelones", "Cerro Largo", "Colonia", "Durazno", "Flores", "Florida",
-    "Lavalleja", "Maldonado", "Montevideo", "Paysandú", "Río Negro", "Rivera", "Rocha",
-    "Salto", "San José", "Soriano", "Tacuarembó", "Treinta y Tres",
-]
-LAT_RANGE = (-35.2, -29.9)
-LNG_RANGE = (-58.6, -52.9)
+from uruguay import DEPARTMENTS, LAT_RANGE, LNG_RANGE  # noqa: E402
 
 OUT = Path(__file__).resolve().parent.parent / "data" / "localidades.json"
 SERVERS = ["https://overpass-api.de/api/interpreter", "https://overpass.kumi.systems/api/interpreter"]

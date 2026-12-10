@@ -28,6 +28,9 @@ describe("Panel Detalles: solo lo que se sabe y no está en otro lado", () => {
       .toEqual(["Temporada: Nov – Mar", "Transporte público: 🚌 Accesible"])
     expect(labels(detailRows({ public_transport: "no_se" }))).toEqual(["Temporada: Todo el año"])
     expect(seasonLabel(null, null)).toBe("Todo el año")
+    // Un mes que no existe (datos viejos o cargados a mano): no "undefined".
+    expect(seasonLabel(13, -4)).toBe("Todo el año")
+    expect(offSeasonNotice({ season_start: 13, season_end: 2 }, new Date(2026, 5, 1))).toBeNull()
   })
 
   it("fuera de temporada, para el encabezado", () => {

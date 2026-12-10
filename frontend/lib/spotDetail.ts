@@ -1,7 +1,7 @@
 // Lo que muestra el panel "Detalles" de la página de un lugar. Solo lo que
 // se sabe y lo que no está ya en otro lado: departamento y categoría van en
 // las pills del encabezado, y el acceso público/privado en su banner.
-import { priceLabel, seasonNotice, type CardSpot } from "./spotCard"
+import { isMonth, priceLabel, seasonNotice, type CardSpot } from "./spotCard"
 
 export type DetailSpot = CardSpot & {
   public_transport?: string | null
@@ -13,7 +13,7 @@ const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "O
 // del dueño la temporada se elige entre "Todo el año" (sin meses, la opción
 // por defecto) y una temporada con sus meses.
 export function seasonLabel(start?: number | null, end?: number | null): string {
-  if (!start || !end) return "Todo el año"
+  if (!isMonth(start) || !isMonth(end)) return "Todo el año"
   return `${MESES[start - 1]} – ${MESES[end - 1]}`
 }
 

@@ -162,6 +162,8 @@ def plan_spot_edit(db: Session, spot: SpotDB, data: dict, admin: bool) -> dict:
                 if not value:
                     raise HTTPException(status_code=422, detail="El nombre no puede quedar vacío.")
                 assert_name_available(db, value, spot.id)
+            if field == "description" and not value:
+                raise HTTPException(status_code=422, detail="La descripción no puede quedar vacía.")
             if goes_to_review:
                 pending[field] = {"from": getattr(spot, field), "to": value}
                 continue

@@ -1,7 +1,10 @@
+import re
 from pydantic import BaseModel, Field
-from typing import Literal, Optional
+from typing import Annotated, Literal, Optional
 from datetime import datetime
 from pydantic import field_validator
+
+from uruguay import LAT_RANGE, LNG_RANGE, department_named
 
 # Valores permitidos de los datos opcionales (None = "no sé").
 SunExposure = Literal["sol", "sombra", "mixto"]
@@ -26,7 +29,67 @@ class CategoryResponse(CategoryBase):
 
 
 # -------- SPOT --------
-class SpotCreate(BaseModel):
+# Lo que el formulario ya no deja cargar, pero pegándole a la API sí (y el
+# dueño de un lugar publicado lo cambia al instante, sin revisión): la página
+# mostraba "abre en undefined" con el mes 13, un lugar en París achicaba el
+# mapa de la búsqueda hasta juntar todo Uruguay en un punto, "Camping en
+# Narnia"... Los mensajes de ValueError los muestra el frontend (lib/api.ts).
+Month = Annotated[int, Field(ge=1, le=12)]
+Price = Annotated[int, Field(ge=0, le=10_000_000)]
+Lat = Annotated[float, Field(ge=LAT_RANGE[0], le=LAT_RANGE[1], allow_inf_nan=False)]
+Lng = Annotated[float, Field(ge=LNG_RANGE[0], le=LNG_RANGE[1], allow_inf_nan=False)]
+PublicTransport = Literal["si", "no", "nose"]
+EMAIL = re.compile(r"^[^\s@]+@[^\s@]+\.[^\s@]+$")
+
+
+def _blank_to_none(v):
+    return None if isinstance(v, str) and not v.strip() else v
+
+
+class SpotFields(BaseModel):
+    """Las reglas de los datos de un lugar, al crearlo y al editarlo."""
+
+    @field_validator("name", check_fields=False)
+    @classmethod
+    def _name(cls, v):
+        if v is None:
+            return v
+        v = " ".join(v.split())
+        if not any(c.isalnum() for c in v):
+            raise ValueError("El nombre tiene que tener letras o números.")
+        return v
+
+    @field_validator("department", check_fields=False)
+    @classmethod
+    def _department(cls, v):
+        if v is None:
+            return v
+        found = department_named(v)
+        if not found:
+            raise ValueError(f"«{v}» no es un departamento de Uruguay.")
+        return found
+
+    @field_validator("email", "instagram", "whatsapp", mode="before", check_fields=False)
+    @classmethod
+    def _empty_contact(cls, v):
+        return _blank_to_none(v)
+
+    @field_validator("email", check_fields=False)
+    @classmethod
+    def _email(cls, v):
+        if v is not None and not EMAIL.match(v.strip()):
+            raise ValueError("El email no es válido.")
+        return v.strip() if v else v
+
+    @field_validator("whatsapp", check_fields=False)
+    @classmethod
+    def _whatsapp(cls, v):
+        if v is not None and (re.search(r"[^\d\s()+\-.]", v) or sum(c.isdigit() for c in v) < 6):
+            raise ValueError("El WhatsApp tiene que ser un número de teléfono.")
+        return v
+
+
+class SpotCreate(SpotFields):
     name: str = Field(max_length=200)
     description: str = Field(max_length=3000)
     department: str = Field(max_length=100)
@@ -34,14 +97,23 @@ class SpotCreate(BaseModel):
     email: str | None = Field(default=None, max_length=254)
     instagram: str | None = Field(default=None, max_length=100)
     whatsapp: str | None = Field(default=None, max_length=30)
-    price: int | None = None
-    season_start: Optional[int] = None  # 1–12
-    season_end:   Optional[int] = None  # 1–12
-    lat: float | None = None
-    lng: float | None = None
+    price: Price | None = None
+    season_start: Optional[Month] = None
+    season_end:   Optional[Month] = None
+    lat: Lat | None = None
+    lng: Lng | None = None
     slug: str | None = Field(default=None, max_length=250)
     is_public: Optional[bool] = None
-    public_transport: Optional[str] = Field(default=None, max_length=20)
+    public_transport: Optional[PublicTransport] = None
+
+    # Al editar se mira en spot_changes.py, y solo si cambia: hay lugares
+    # viejos sin descripción que el panel manda tal cual al guardar otra cosa.
+    @field_validator("description")
+    @classmethod
+    def _description(cls, v):
+        if not v.strip():
+            raise ValueError("La descripción no puede quedar vacía.")
+        return v
     # False: lo carga un visitante, no el responsable ni el dueño. Aprobado,
     # pasa a manejarlo el admin (ownership.is_admin_managed).
     is_responsible: bool = True
@@ -51,7 +123,7 @@ class SpotCreate(BaseModel):
     cell_signal: Optional[bool] = None
 
 
-class SpotEditRequest(BaseModel):
+class SpotEditRequest(SpotFields):
     """PATCH /admin/spots/{id}. Todos opcionales: solo se toca lo que viene
     (model_dump(exclude_unset=True)). Qué campo se aplica ya y cuál va a
     revisión lo decide spot_changes.py, no este schema."""
@@ -61,13 +133,13 @@ class SpotEditRequest(BaseModel):
     email: str | None = Field(default=None, max_length=254)
     instagram: str | None = Field(default=None, max_length=100)
     whatsapp: str | None = Field(default=None, max_length=30)
-    price: int | None = None
-    season_start: Optional[int] = None  # 1–12
-    season_end:   Optional[int] = None  # 1–12
-    lat: float | None = None
-    lng: float | None = None
+    price: Price | None = None
+    season_start: Optional[Month] = None
+    season_end:   Optional[Month] = None
+    lat: Lat | None = None
+    lng: Lng | None = None
     is_public: Optional[bool] = None
-    public_transport: Optional[str] = Field(default=None, max_length=20)
+    public_transport: Optional[PublicTransport] = None
     # Fotos ya subidas a Cloudinary que el dueño quiere sumar.
     photos_added: list[str] = Field(default_factory=list, max_length=10)
     # Información práctica; None = "no sé". Se aplica al instante.

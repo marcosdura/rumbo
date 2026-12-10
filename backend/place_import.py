@@ -22,19 +22,9 @@ from sqlalchemy.orm import Session
 
 from models import Category, SpotCategory, SpotDB
 from slugs import spot_slug_taken, unique_slug
+from uruguay import DEPARTMENTS, LAT_RANGE, LNG_RANGE
 
 MAX_ROWS = 500
-
-DEPARTMENTS = [
-    "Artigas", "Canelones", "Cerro Largo", "Colonia", "Durazno", "Flores", "Florida",
-    "Lavalleja", "Maldonado", "Montevideo", "Paysandú", "Río Negro", "Rivera", "Rocha",
-    "Salto", "San José", "Soriano", "Tacuarembó", "Treinta y Tres",
-]
-
-# Uruguay con un margen: una coordenada fuera de esto es casi seguro un error
-# (lat y lng invertidas, un signo de menos que falta).
-LAT_RANGE = (-35.2, -29.9)
-LNG_RANGE = (-58.6, -52.9)
 
 YES = {"si", "s", "yes", "y", "true", "1", "x"}
 NO = {"no", "n", "false", "0"}

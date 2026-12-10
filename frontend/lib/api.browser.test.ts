@@ -20,6 +20,12 @@ describe("api en el navegador", () => {
     expect(err.message).toBe(INVALID_DATA_MESSAGE)
   })
 
+  it("una regla propia del backend (\"Value error, …\") muestra su mensaje", async () => {
+    const detail = [{ type: "value_error", loc: ["body", "name"], msg: "Value error, El nombre tiene que tener letras o números." }]
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ detail }), { status: 422 })))
+    expect((await api.post("/spots", {}).catch(e => e)).message).toBe("El nombre tiene que tener letras o números.")
+  })
+
   it("el detail de texto del backend se muestra tal cual; sin detail, el código", async () => {
     vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify({ detail: "Ya existe" }), { status: 409 })))
     expect((await api.get("/x").catch(e => e)).message).toBe("Ya existe")

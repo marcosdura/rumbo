@@ -78,11 +78,13 @@ def test_aprobar_el_pedido_mueve_el_lugar(client, db, make_spot):
 
 
 def test_ubicacion_sin_cambios_o_invalida(client, db, make_spot):
-    spot = make_spot(lat=1.0, lng=2.0)
-    r = patch(client, spot.id, {"lat": 1.0, "lng": 2.0})
+    spot = make_spot(lat=-34.5, lng=-55.0)
+    r = patch(client, spot.id, {"lat": -34.5, "lng": -55.0})
     assert r.json()["pending"] == []
-    assert patch(client, spot.id, {"lat": 1.0}).status_code == 422
+    assert patch(client, spot.id, {"lat": -34.6}).status_code == 422
     assert patch(client, spot.id, {"lat": 95.0, "lng": 2.0}).status_code == 422
+    # Fuera de Uruguay (París): tampoco.
+    assert patch(client, spot.id, {"lat": 48.85, "lng": 2.35}).status_code == 422
 
 
 def test_un_lugar_sin_aprobar_cambia_la_ubicacion_directo(client, db, make_spot):
