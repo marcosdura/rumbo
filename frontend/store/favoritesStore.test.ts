@@ -49,4 +49,13 @@ describe("favoritos", () => {
     await useFavoritesStore.getState().addFavorite(spot(3), "t")
     expect(ids()).toEqual([1, 2, 3])
   })
+
+  it("al cerrar sesión no queda nada: ni en memoria ni en el navegador", async () => {
+    post.mockResolvedValue({ data: null })
+    await useFavoritesStore.getState().addFavorite(spot(3), "t")
+    expect(localStorage.getItem("rumbo_favorites")).toContain("Lugar 3")
+    useFavoritesStore.getState().clear()
+    expect(ids()).toEqual([])
+    expect(localStorage.getItem("rumbo_favorites")).toBeNull()
+  })
 })

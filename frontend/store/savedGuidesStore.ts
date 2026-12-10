@@ -16,6 +16,7 @@ export type SavedGuidesState = {
   save: (post: BlogSummary, token: string) => Promise<boolean>
   unsave: (slug: string, token: string) => Promise<boolean>
   isSaved: (slug: string) => boolean
+  clear: () => void
 }
 
 let inFlight: { token: string; promise: Promise<void> } | null = null
@@ -66,4 +67,7 @@ export const useSavedGuidesStore = create<SavedGuidesState>((set, get) => ({
   },
 
   isSaved: (slug) => get().guides.some(g => g.slug === slug),
+
+  // Al cerrar sesión, que no queden las del que salió.
+  clear: () => { inFlight = null; set({ guides: [], loadedFor: null, loading: false }) },
 }))

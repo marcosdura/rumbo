@@ -59,8 +59,15 @@ function LoginTracker() {
 }
 
 function FavoritesLoader() {
-  const { data: session } = useSession()
+  const { data: session, status } = useSession()
   const { loadFavorites } = useFavoritesStore()
+
+  // Sin sesión (cerró, o venció): fuera lo guardado del que estaba.
+  useEffect(() => {
+    if (status !== "unauthenticated") return
+    useFavoritesStore.getState().clear()
+    useSavedGuidesStore.getState().clear()
+  }, [status])
 
   useEffect(() => {
     if (!session?.id_token) return

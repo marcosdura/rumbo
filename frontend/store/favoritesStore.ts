@@ -15,6 +15,7 @@ export type FavoritesState = {
   addFavorite: (spot: SpotListItem, token: string) => Promise<void>
   removeFavorite: (spotId: number, token: string) => Promise<void>
   isFavorite: (spotId: number) => boolean
+  clear: () => void
 }
 
 const CACHE_KEY = "rumbo_favorites"
@@ -121,4 +122,12 @@ export const useFavoritesStore = create<FavoritesState>((set, get) => ({
   },
 
   isFavorite: (spotId) => get().favorites.some((f) => f.id === spotId),
+
+  // Al cerrar sesión: antes la lista quedaba en memoria (corazones rojos
+  // hasta recargar) y en el localStorage (en una compu compartida, el que
+  // entraba después veía los de otro si fallaba el servidor).
+  clear: () => {
+    set({ favorites: [], error: null })
+    try { localStorage.removeItem(CACHE_KEY) } catch {}
+  },
 }))
