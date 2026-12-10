@@ -25,13 +25,14 @@ SUGGEST_LIMIT = 4
 KIND_RANK = {"city": 0, "town": 1, "village": 2, "suburb": 3, "hamlet": 4, "locality": 5}
 
 
-class Locality(TypedDict):
+class Locality(TypedDict, total=False):
     slug: str
     name: str
     department: str
     kind: str
     lat: float
     lng: float
+    population: int  # si OpenStreetMap la tiene
 
 
 @lru_cache(maxsize=1)
@@ -53,7 +54,8 @@ def suggest(q: str, limit: int = SUGGEST_LIMIT) -> list[Locality]:
     """Las localidades cuyo nombre tiene todas las palabras escritas, sin
     importar tildes ni mayúsculas. Primero las que empiezan así, después las
     que tienen una palabra que empieza así ("pedr": La Pedrera), y dentro de
-    cada grupo las más importantes (ciudad, pueblo, paraje) y por nombre."""
+    cada grupo las más importantes (ciudad, pueblo, paraje), las más pobladas
+    (La Paloma de Rocha antes que la de Durazno) y por nombre."""
     terms = words(q)
     if not terms:
         return []
@@ -66,12 +68,12 @@ def suggest(q: str, limit: int = SUGGEST_LIMIT) -> list[Locality]:
         return 1 if f" {start}" in f" {name}" else 2
 
     found = [
-        (tier(name), KIND_RANK.get(loc["kind"], 9), name, loc)
+        (tier(name), KIND_RANK.get(loc["kind"], 9), -loc.get("population", 0), name, loc)
         for loc, name in zip(items, folded)
         if all(t in name for t in terms)
     ]
-    found.sort(key=lambda f: f[:3])
-    return [f[3] for f in found[:limit]]
+    found.sort(key=lambda f: f[:4])
+    return [f[4] for f in found[:limit]]
 
 
 def box(loc: Locality, radius_km: float = NEAR_RADIUS_KM) -> tuple[float, float, float, float]:

@@ -40,6 +40,11 @@ def test_sugerencias_sin_tildes_primero_las_que_empiezan_asi(client):
     found = client.get("/localities/suggest", params={"q": "pedr"}).json()
     assert "La Pedrera" in [f["name"] for f in found[:2]]
 
+    # Mismo nombre y tipo en dos departamentos: primero la más poblada (el
+    # buscador elige la primera si se escribe el nombre entero).
+    found = client.get("/localities/suggest", params={"q": "la paloma"}).json()
+    assert [f["slug"] for f in found[:2]] == ["la-paloma-rocha", "la-paloma-durazno"]
+
     assert client.get("/localities/suggest", params={"q": "zzzz"}).json() == []
     assert client.get("/localities/suggest", params={"q": "a"}).status_code == 422
 

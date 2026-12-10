@@ -63,6 +63,13 @@ def fetch() -> dict:
     raise SystemExit("Overpass no respondió")
 
 
+def population(tags: dict) -> int | None:
+    """La población, si OpenStreetMap la tiene (la mitad, más o menos): para
+    desempatar dos con el mismo nombre (La Paloma de Rocha y la de Durazno)."""
+    digits = "".join(c for c in tags.get("population", "") if c.isdigit())
+    return int(digits) if digits else None
+
+
 def build(raw: dict) -> list[dict]:
     """La respuesta trae, por departamento, su área (con el nombre) y
     después sus localidades."""
@@ -81,7 +88,7 @@ def build(raw: dict) -> list[dict]:
             continue
         found.append({
             "name": tags["name"].strip(), "department": department, "kind": tags["place"],
-            "lat": round(lat, 5), "lng": round(lng, 5),
+            "lat": round(lat, 5), "lng": round(lng, 5), "population": population(tags),
         })
 
     # El mismo nombre dos veces en un departamento (un nodo de pueblo y otro
@@ -107,7 +114,8 @@ def build(raw: dict) -> list[dict]:
         for loc in group:
             alone = len(group) == 1 or (len(winners) == 1 and loc is winners[0])
             loc["slug"] = slug if alone else f"{slug}-{generate_slug(loc['department'])}"
-    return [{k: loc[k] for k in ("slug", "name", "department", "kind", "lat", "lng")} for loc in items]
+    keys = ("slug", "name", "department", "kind", "lat", "lng")
+    return [{**{k: loc[k] for k in keys}, **({"population": loc["population"]} if loc["population"] else {})} for loc in items]
 
 
 def main() -> None:
