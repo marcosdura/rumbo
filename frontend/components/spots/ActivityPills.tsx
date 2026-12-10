@@ -2,11 +2,10 @@
 
 // Los accesos por actividad de la home: una fila de pills debajo del
 // buscador que lleva a cada actividad (/lugares/camping…). En la compu entran
-// todas, centradas. Cuando no entran (en el celular) la fila no tiene fin:
-// las pills se repiten (COPIES veces) y, al acercarse a un borde, el scroll
-// salta una tanda entera para el otro lado; como las tandas son iguales, el
-// salto no se ve. Hacia la izquierda o hacia la derecha se vuelve a llegar
-// al mismo lugar. Las copias no se leen ni se tabulan: para el lector de
+// todas, centradas. Cuando no entran (en el celular) las pills se repiten
+// (COPIES veces) y la fila arranca en la tanda del medio: hay varias para
+// los dos lados. Sin fin no: el salto al llegar a un borde trababa el
+// deslizamiento. Las copias no se leen ni se tabulan: para el lector de
 // pantalla hay una sola tanda.
 import Link from "next/link"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
@@ -26,7 +25,7 @@ export default function ActivityPills() {
   const ref = useRef<HTMLUListElement>(null)
   const [loop, setLoop] = useState(false)
 
-  // ¿Entran todas? Si no, a dar vueltas. Se vuelve a mirar al cambiar el ancho.
+  // ¿Entran todas? Si no, se repiten. Se vuelve a mirar al cambiar el ancho.
   useEffect(() => {
     const ul = ref.current
     if (!ul) return
@@ -41,21 +40,11 @@ export default function ActivityPills() {
     return () => ro.disconnect()
   }, [loop])
 
-  // Al empezar a dar vueltas, arranca en la tanda del medio: hay lugar para
-  // los dos lados.
+  // Al repetirse, arranca en la tanda del medio: hay lugar para los dos lados.
   useLayoutEffect(() => {
     const ul = ref.current
     if (loop && ul) ul.scrollLeft = setWidth(ul)
   }, [loop])
-
-  function onScroll() {
-    const ul = ref.current
-    if (!loop || !ul) return
-    const w = setWidth(ul)
-    if (w <= 0) return
-    if (ul.scrollLeft < w * 0.5) ul.scrollLeft += w
-    else if (ul.scrollLeft > w * 1.5) ul.scrollLeft -= w
-  }
 
   const copies = loop ? COPIES : 1
   return (
@@ -83,7 +72,7 @@ export default function ActivityPills() {
         .activity-pill:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
         @media (prefers-reduced-motion: reduce) { .activity-pill { transition: none; } }
       `}</style>
-      <ul ref={ref} onScroll={onScroll}>
+      <ul ref={ref}>
         {Array.from({ length: copies }, (_, c) => ACTIVITIES.map(a => {
           // La tanda "real" es la del medio (o la única).
           const copy = loop && c !== 1

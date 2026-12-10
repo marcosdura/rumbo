@@ -35,7 +35,7 @@ describe("Accesos por actividad en la home", () => {
     expect(container.querySelectorAll("li")).toHaveLength(NAMES.length)
   })
 
-  it("si no entran, la fila no tiene fin: arranca en la del medio y salta al llegar a un borde", () => {
+  it("si no entran, 3 tandas y arranca en la del medio, sin saltar en los bordes", () => {
     fakeLayout(300)
     const { container } = render(<ActivityPills />)
     const ul = container.querySelector("ul")!
@@ -46,13 +46,9 @@ describe("Accesos por actividad en la home", () => {
 
     const w = NAMES.length * PILL
     expect(ul.scrollLeft).toBe(w)
-    // Hacia la izquierda, cerca del borde: vuelve a la tanda del medio.
-    ul.scrollLeft = 100
+    // Llegar al borde no lo mueve: se termina ahí.
+    ul.scrollLeft = 0
     fireEvent.scroll(ul)
-    expect(ul.scrollLeft).toBe(100 + w)
-    // Hacia la derecha, lo mismo.
-    ul.scrollLeft = w * 2 - 50
-    fireEvent.scroll(ul)
-    expect(ul.scrollLeft).toBe(w - 50)
-  })
+    expect(ul.scrollLeft).toBe(0)
+})
 })
