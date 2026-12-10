@@ -37,6 +37,12 @@
   width: 700px; flex-shrink: 0; padding: 20px;
   position: relative; z-index: 0;
 }
+/* Lado a lado: mitad y mitad, hasta 700px cada uno. Con 700px fijos, entre
+   1025 y 1399px (las notebooks de 1280 y 1366) se salían de la pantalla
+   por los dos costados: la lista quedaba cortada a la izquierda. */
+@media (min-width: 1025px) {
+  .search-list-panel, .search-map-panel { width: 50%; max-width: 700px; flex-shrink: 1; min-width: 0; }
+}
 /* Por encima de la lista: las dos animan (fade-up) y la lista, que viene
    después, tapaba el menú de Ordenar. */
 .search-header { padding: 36px 24px 0; flex-shrink: 0; position: relative; z-index: 5; }

@@ -138,7 +138,9 @@ function Navbar() {
         }
 
 
-        @media (max-width: 768px) {
+        /* Por debajo de 1200px el buscador del medio se pisaba con "Agregar
+           lugar" e "Iniciar sesión": desde ahí, la lupa (como en el celular). */
+        @media (max-width: 1199px) {
           .navbar-center          { display: none; }
           .navbar-root .navbar-search-btn { display: flex; }
           .navbar-search-dropdown { display: block; }
