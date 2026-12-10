@@ -155,7 +155,24 @@ function SearchBarFields({ onSearch, hero = false, searchParams }: SearchBarProp
     ...(typed.length >= SUGGEST_MIN && !exactDepartment ? [{ kind: "text" as const, value: departmentInput.trim() }] : []),
   ]
 
-  const handleSearch = () => {
+  // La localidad que se llama exactamente como lo escrito. Si las
+  // sugerencias todavía no llegaron (se escribió rápido y se apretó Enter o
+  // Buscar), se pregunta en el momento: antes se buscaba como texto, y
+  // "La Pedrera" no traía lo que hay cerca.
+  const mustAskLocality = !fresh && typed.length >= SUGGEST_MIN && !exactDepartment
+  const findExactLocality = async (): Promise<Locality | undefined> => {
+    if (!mustAskLocality) return exactLocality
+    try {
+      const { data } = await api.get<Locality[]>("/localities/suggest", { params: { q: typed } })
+      return (Array.isArray(data) ? data : [])
+        .filter(l => !departments.some(d => normalize(d) === normalize(l.name)))
+        .find(l => normalize(l.name) === typed)
+    } catch {
+      return undefined
+    }
+  }
+
+  const handleSearch = async () => {
     // Lo escrito en "Dónde" sin elegir de la lista: un departamento si es
     // uno, si no se busca ese texto en los nombres.
     // Si es el nombre de una localidad, lo que hay cerca.
@@ -163,9 +180,11 @@ function SearchBarFields({ onSearch, hero = false, searchParams }: SearchBarProp
     let q = query
     let nearSlug = near?.slug ?? ""
     if (openField === "department" && typed !== normalize(whereValue)) {
+      // Sin esperar si no hace falta preguntar.
+      const locality = mustAskLocality ? await findExactLocality() : exactLocality
       dept = exactDepartment ?? ""
-      nearSlug = !exactDepartment && exactLocality ? exactLocality.slug : ""
-      q = exactDepartment || exactLocality ? "" : departmentInput.trim()
+      nearSlug = !exactDepartment && locality ? locality.slug : ""
+      q = exactDepartment || locality ? "" : departmentInput.trim()
     }
     setOpenField(null)
     onSearch?.()
@@ -264,8 +283,15 @@ function SearchBarFields({ onSearch, hero = false, searchParams }: SearchBarProp
     } else if (e.key === "Enter") {
       e.preventDefault()
       if (count === 0) return
-      if (isActivity) selectActivity(filteredActivities[highlightedIndex])
-      else selectWhere(whereOptions[highlightedIndex])
+      if (isActivity) { selectActivity(filteredActivities[highlightedIndex]); return }
+      const option = whereOptions[highlightedIndex]
+      // "Buscar «la pedrera»" porque las localidades todavía no llegaron:
+      // si es una, se elige esa.
+      if (option?.kind === "text" && mustAskLocality) {
+        findExactLocality().then(locality => selectWhere(locality ? { kind: "locality", locality } : option))
+        return
+      }
+      selectWhere(option)
     } else if (e.key === "Escape") {
       setOpenField(null)
     }

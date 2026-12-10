@@ -136,7 +136,7 @@ describe("SearchBar", () => {
     expect(pushed).toEqual(["/search?activity=&department=&q=cascada"])
   })
 
-  it("Dónde: escrito y sin elegir, si es un departamento se busca como departamento", () => {
+  it("Dónde: escrito y sin elegir, si es un departamento se busca como departamento", async () => {
     render(<SearchBar />)
     fireEvent.focus(departmentInput())
     fireEvent.change(departmentInput(), { target: { value: "rocha" } })
@@ -144,6 +144,8 @@ describe("SearchBar", () => {
     fireEvent.focus(departmentInput())
     fireEvent.change(departmentInput(), { target: { value: "arroyo" } })
     fireEvent.click(screen.getByRole("button", { name: /Buscar/ }))
+    // "arroyo" no es una localidad (se pregunta antes de buscarlo como texto).
+    await act(async () => {})
     expect(pushed).toEqual(["/search?activity=&department=Rocha", "/search?activity=&department=&q=arroyo"])
   })
 
@@ -157,6 +159,27 @@ describe("SearchBar", () => {
     fireEvent.mouseDown(screen.getByText("📍 La Pedrera"))
     expect(departmentInput().value).toBe("La Pedrera")
     fireEvent.click(screen.getByRole("button", { name: /Buscar/ }))
+    await act(async () => {})
+    expect(pushed).toEqual(["/search?activity=&department=&near=la-pedrera"])
+  })
+
+  it("Dónde: escrito rápido, antes de que lleguen las sugerencias, Buscar igual busca cerca", async () => {
+    render(<SearchBar />)
+    fireEvent.focus(departmentInput())
+    fireEvent.change(departmentInput(), { target: { value: "La Pedrera" } })
+    fireEvent.click(screen.getByRole("button", { name: /Buscar/ }))
+    await act(async () => {})
+    expect(pushed).toEqual(["/search?activity=&department=&near=la-pedrera"])
+  })
+
+  it("Dónde: escrito rápido y Enter elige la localidad, no \"Buscar «la pedrera»\"", async () => {
+    render(<SearchBar />)
+    fireEvent.focus(departmentInput())
+    fireEvent.change(departmentInput(), { target: { value: "la pedrera" } })
+    fireEvent.keyDown(departmentInput(), { key: "Enter" })
+    await act(async () => {})
+    fireEvent.click(screen.getByRole("button", { name: /Buscar/ }))
+    await act(async () => {})
     expect(pushed).toEqual(["/search?activity=&department=&near=la-pedrera"])
   })
 
