@@ -35,5 +35,14 @@ def spot_slug_taken(db, slug: str) -> bool:
     return db.query(SpotDB.id).filter(SpotDB.slug == slug).first() is not None
 
 
+def unique_child_slug(db, model, spot_id: int, name: str, fallback: str) -> str:
+    """El de una ruta o un sector, único dentro de su lugar: su página es
+    /spots/<lugar>/rutas/<slug>, y con dos iguales ("Sendero" y "Sendero!")
+    la segunda no se podía abrir. Cuenta también las pendientes de revisión."""
+    def taken(slug: str) -> bool:
+        return db.query(model.id).filter(model.spot_id == spot_id, model.slug == slug)             .execution_options(include_pending=True).first() is not None
+    return unique_slug(name, taken, fallback)
+
+
 def unique_spot_slug(db, name: str) -> str:
     return unique_slug(name, lambda s: spot_slug_taken(db, s), "lugar")

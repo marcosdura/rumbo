@@ -7,7 +7,7 @@ from database import get_db
 from auth import get_current_user_required
 from ownership import assert_owns_spot
 from limiter import limiter
-from slugs import generate_slug
+from slugs import unique_child_slug
 import contributions
 import item_photos
 import route_tracks
@@ -21,7 +21,7 @@ async def create_route(request: Request, route: RouteCreate, db: Session = Depen
     spot = assert_owns_spot(db, route.spot_id, user)
     pending = contributions.decide(spot, "trekking_route", user)
     db_route = Route(**route.dict())
-    db_route.slug = generate_slug(route.name)
+    db_route.slug = unique_child_slug(db, Route, route.spot_id, route.name, "ruta")
     db.add(db_route)
     db.flush()
     contributions.register(db, "trekking_route", db_route, spot, user, pending)

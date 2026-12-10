@@ -12,7 +12,7 @@ from ownership import assert_owns_spot
 import contributions
 import item_photos
 from limiter import limiter
-from slugs import generate_slug
+from slugs import unique_child_slug
 
 
 router = APIRouter(prefix="/sectors", tags=["sectors"])
@@ -53,7 +53,7 @@ async def create_sector(request: Request, sector: ClimbingSectorCreate, db: Sess
     valid_fields = {"name", "type", "max_altitude", "restrictions", "spot_id", "approach_minutes", "sun_exposure", "rock_type"}
     sector_data = {k: v for k, v in sector.dict().items() if k in valid_fields}
     db_sector = ClimbingSector(**sector_data)
-    db_sector.slug = generate_slug(sector.name)
+    db_sector.slug = unique_child_slug(db, ClimbingSector, sector.spot_id, sector.name, "sector")
     db.add(db_sector)
     db.flush()
     contributions.register(db, "climbing_sector", db_sector, spot, user, pending)

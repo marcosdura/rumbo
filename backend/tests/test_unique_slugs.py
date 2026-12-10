@@ -48,3 +48,26 @@ def test_aprobar_un_lugar_sin_slug_no_choca(client, db, make_spot):
     assert r.status_code == 200, r.text
     db.refresh(spot)
     assert spot.slug == "laguna-2"
+
+
+def test_rutas_y_sectores_con_nombres_casi_iguales_tienen_cada_uno_su_pagina(client, make_spot):
+    trek = make_spot(name="Cerro", slug="cerro", owner=ADMIN, category="Trekking")
+    wall = make_spot(name="Pared", slug="pared", owner=ADMIN, category="Escalada")
+    other = make_spot(name="Otro cerro", slug="otro-cerro", owner=ADMIN, category="Trekking")
+    slugs = []
+    for spot_id, name in [(trek.id, "Sendero a la cima"), (trek.id, "Sendero a la cima!"), (other.id, "Sendero a la cima")]:
+        r = client.post("/routes/", json={"spot_id": spot_id, "name": name}, headers=as_user(ADMIN))
+        assert r.status_code == 200, r.text
+        slugs.append(r.json()["slug"])
+    # En otro lugar puede repetirse: la página lleva el lugar.
+    assert slugs == ["sendero-a-la-cima", "sendero-a-la-cima-2", "sendero-a-la-cima"]
+    page = client.get("/routes/page/cerro/sendero-a-la-cima-2").json()
+    assert page["route"]["name"] == "Sendero a la cima!"
+
+    names = []
+    for name in ["Sector Norte", "Sector Norte.", "!!!"]:
+        r = client.post("/sectors/", json={"spot_id": wall.id, "name": name}, headers=as_user(ADMIN))
+        assert r.status_code == 200, r.text
+        names.append(r.json()["slug"])
+    assert names == ["sector-norte", "sector-norte-2", "sector"]
+    assert client.get("/sectors/page/pared/sector-norte-2").json()["sector"]["name"] == "Sector Norte."
