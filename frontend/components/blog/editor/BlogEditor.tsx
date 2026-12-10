@@ -117,8 +117,11 @@ export default function BlogEditor({ postId: initialId }: { postId: number | nul
   const payloadJson = useMemo(() => JSON.stringify(toPayload(draft)), [draft])
   const previewPublishedAt = saved.published_at
   const lastPreview = useRef<string | null>(null)
+  // Una nota nueva sin tocar no se manda: no hay nada que ver, y el
+  // backend contestaba 422 ("falta el título") apenas se abría.
+  const untouchedNew = postId === null && !dirty
   useEffect(() => {
-    if (!token || loading || loadError) return
+    if (!token || loading || loadError || untouchedNew) return
     const timer = setTimeout(() => {
       const body = { ...JSON.parse(payloadJson), published_at: previewPublishedAt ?? new Date().toISOString() }
       lastPreview.current = payloadJson
@@ -133,7 +136,7 @@ export default function BlogEditor({ postId: initialId }: { postId: number | nul
         })
     }, PREVIEW_DELAY_MS)
     return () => clearTimeout(timer)
-  }, [payloadJson, previewPublishedAt, token, loading, loadError])
+  }, [payloadJson, previewPublishedAt, token, loading, loadError, untouchedNew])
 
   async function save(status: BlogStatus = draft.status) {
     setSaving(true)

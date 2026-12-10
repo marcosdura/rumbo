@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 import pytest
 
 from models import ClimbingSector, Route
+from tests.conftest import as_user
 
 
 @pytest.fixture
@@ -64,3 +65,10 @@ def test_la_lista_de_sectores_solo_trae_los_de_lugares_publicados(client, places
 def test_las_lecturas_sin_uso_ya_no_existen(client, places, path):
     # Nadie las usaba y mostraban lo de lugares no publicados.
     assert client.get(path.format(**places["pending"])).status_code in (404, 405), path
+
+
+def test_no_se_guarda_en_favoritos_un_lugar_sin_publicar(client, make_spot):
+    pending = make_spot(name="En revisión", slug="en-revision", approved=False)
+    published = make_spot(name="Publicado", slug="publicado")
+    assert client.post(f"/favorites/{pending.id}", headers=as_user("otro@test.com")).status_code == 404
+    assert client.post(f"/favorites/{published.id}", headers=as_user("otro@test.com")).status_code == 201

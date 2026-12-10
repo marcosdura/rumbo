@@ -63,8 +63,13 @@ export default function SpotDashboardPage() {
   const [resubmitError, setResubmitError] = useState<string | null>(null)
 
 
+  // Un id que no es un número (/dashboard/spots/abc) no es ningún lugar:
+  // como uno que no es tuyo, al perfil. Antes ofrecía "Reintentar".
+  const validId = /^\d+$/.test(spotId)
+
   useEffect(() => {
     if (!token) return
+    if (!validId) { router.push("/profile"); return }
     Promise.all([
       api.get<Spot[]>("/spots/mine", { token }),
       api.get<Review[]>(`/reviews/${spotId}`, { params: { limit: REVIEWS_PAGE } }),
@@ -86,7 +91,7 @@ export default function SpotDashboardPage() {
   }, [token, spotId, loadAttempt])
 
   useEffect(() => {
-    if (!token) return
+    if (!token || !validId) return
     api.get<{ views_30d: number; favorites: number }>(`/spots/${spotId}/owner-stats`, { token })
       .then(({ data }) => setStats(data))
       .catch(() => {})

@@ -32,7 +32,9 @@ def get_favorites(db: Session = Depends(get_db), user: dict = Depends(get_curren
 @limiter.limit("30/minute")
 async def add_favorite(request: Request, spot_id: int, db: Session = Depends(get_db), user: dict = Depends(get_current_user_required)):
     user_id = user["sub"]
-    spot = db.query(SpotDB).filter(SpotDB.id == spot_id).first()
+    # Solo lo publicado: antes se podía guardar uno en revisión o rechazado
+    # (pegándole a la API), y quedaba guardado sin verse en /favorites.
+    spot = home.visible(db.query(SpotDB)).filter(SpotDB.id == spot_id).first()
     if not spot:
         raise HTTPException(status_code=404, detail="Spot no encontrado")
 
