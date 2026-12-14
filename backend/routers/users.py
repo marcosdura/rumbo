@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session
 from sqlalchemy.sql import func
 import item_photos
-from models import BlogSave, User, Favorite, Review, SpotDB, SpotChangeRequest
+from models import BlogSave, BugReport, User, Favorite, Review, SpotDB, SpotChangeRequest
 from database import get_db
 from auth import get_current_user_required
 from limiter import limiter
@@ -43,6 +43,8 @@ async def delete_account(
     db.query(Review).filter(Review.user_id == user_id).delete()
     db.query(Favorite).filter(Favorite.user_id == user_id).delete()
     db.query(BlogSave).filter(BlogSave.user_id == user_id).delete()
+    # Los problemas que avisó quedan (son de la página), sin su email.
+    db.query(BugReport).filter(BugReport.reporter_email == db_user.email).update({"reporter_email": None}, synchronize_session=False)
 
     # Los spots no se borran: se desactivan (dejan de mostrarse públicamente)
     # y quedan a la vista del admin en /admin bajo "Cuentas eliminadas" para

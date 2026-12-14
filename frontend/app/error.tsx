@@ -2,6 +2,7 @@
 
 import Link from "next/link"
 import StatusPage, { primaryButton, secondaryButton } from "@/components/layout/StatusPage"
+import BugReportButton from "@/components/ui/BugReportButton"
 
 // Algo falló al armar la página (casi siempre la API caída o reiniciando).
 // Antes salía "Application error" de Next sin forma de seguir. Reintentar
@@ -13,6 +14,10 @@ export default function ErrorPage({ unstable_retry }: { error: Error & { digest?
         <button type="button" className="btn-hover" onClick={() => unstable_retry()} style={primaryButton}>Reintentar</button>
         <Link href="/" className="btn-hover" style={secondaryButton}>Ir al inicio</Link>
       </div>
+      {/* Si sigue pasando, que se pueda avisar desde acá mismo. */}
+      <p style={{ marginTop: 20, fontSize: 13, color: "var(--muted-strong)" }}>
+        ¿Sigue pasando? <BugReportButton className="text-btn" style={{ fontSize: 13 }}>Avisanos</BugReportButton>
+      </p>
     </StatusPage>
   )
 }

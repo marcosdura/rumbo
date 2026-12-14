@@ -7,7 +7,8 @@ import reports
 from auth import get_current_admin_user, get_current_user_required
 from database import get_db
 from limiter import limiter
-from models import Report
+from models import Report, SpotDB
+from ownership import get_owned_spot_or_admin
 from schemas import ReportCreate, ReportResolve
 from spot_changes import destroy_cloudinary_images
 
@@ -72,3 +73,16 @@ def resolve_reports(request: Request, body: ReportResolve, db: Session = Depends
     return {"ok": True}
 
 
+@router.get("/spots/{spot_id}/error-reports")
+def spot_error_reports(spot: SpotDB = Depends(get_owned_spot_or_admin), db: Session = Depends(get_db)):
+    """Lo que avisaron que está mal en el lugar, para su dueño."""
+    return reports.owner_reports(db, spot)
+
+
+@router.post("/spots/{spot_id}/error-reports/{report_id}/fixed")
+@limiter.limit("60/minute")
+def spot_error_fixed(request: Request, report_id: int, spot: SpotDB = Depends(get_owned_spot_or_admin),
+                     db: Session = Depends(get_db), user: dict = Depends(get_current_user_required)):
+    reports.mark_fixed(db, spot, report_id, user)
+    db.commit()
+    return {"ok": True}

@@ -11,6 +11,10 @@ contenido ofensivo, spam, fotos que no corresponden, un lugar que cerró).
 - El admin descarta, despublica un spot (con motivo, que ve el dueño) o
   borra una reseña. La acción cierra todos los reportes abiertos
   de esa cosa.
+- Un error en la información de un lugar con dueño (OWNER_REASONS) también
+  le llega al dueño, que es quien lo puede corregir: lo ve en su panel y,
+  corregido, lo marca ("Ya lo corregí"); quien avisó se entera. Spam o
+  contenido ofensivo, solo el admin.
 """
 import item_photos
 from datetime import datetime, timezone
@@ -19,6 +23,7 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 
 from models import Report, Review, SpotDB, User
+from ownership import has_owner
 from spot_changes import reject_spot
 from notifications import notify, notify_admin
 
@@ -30,6 +35,9 @@ REASONS = {
     "closed": "El lugar ya no existe o cerró",
     "other": "Otro",
 }
+
+# Lo que el dueño de un lugar puede corregir (y le llega).
+OWNER_REASONS = {"false_info", "wrong_photos", "closed", "other"}
 
 REVIEW_KINDS = {"review": Review}
 TARGET_KINDS = {"spot", *REVIEW_KINDS}
@@ -96,8 +104,48 @@ def create_report(db: Session, user: dict, kind: str, target_id: int, reason: st
     )
     db.add(report)
     notify_admin(db, "admin_report", f"Reporte nuevo: {REASONS[reason]}", body=f"en {spot.name}")
+    if kind == "spot" and reason in OWNER_REASONS and has_owner(spot):
+        body = REASONS[reason] + (f": «{comment}»" if comment else "")
+        notify(db, spot.owner_email, "spot_error_reported", f"Avisaron un error en {spot.name}",
+               body=body, link=f"/dashboard/spots/{spot.id}")
     db.commit()
     return report
+
+
+def owner_reports(db: Session, spot: SpotDB) -> list[dict]:
+    """Los avisos de error abiertos de un lugar, para su dueño: sin quién los
+    mandó."""
+    rows = (
+        db.query(Report)
+        .filter(Report.target_kind == "spot", Report.target_id == spot.id, Report.status == "open",
+                Report.reason.in_(OWNER_REASONS))
+        .order_by(Report.created_at.asc(), Report.id).all()
+    )
+    return [{
+        "id": r.id, "reason": r.reason, "reason_label": REASONS[r.reason], "comment": r.comment,
+        "created_at": r.created_at.isoformat() if r.created_at else None,
+    } for r in rows]
+
+
+def mark_fixed(db: Session, spot: SpotDB, report_id: int, user: dict):
+    """El dueño (o el admin) corrigió lo que avisaron: se cierra el aviso y
+    quien lo mandó se entera."""
+    report = (
+        db.query(Report)
+        .filter(Report.id == report_id, Report.target_kind == "spot", Report.target_id == spot.id,
+                Report.reason.in_(OWNER_REASONS))
+        .first()
+    )
+    if not report:
+        raise HTTPException(status_code=404, detail="No encontramos ese aviso.")
+    if report.status != "open":
+        raise HTTPException(status_code=409, detail="Ese aviso ya estaba cerrado.")
+    report.status = "actioned"
+    report.resolution = "fixed"
+    report.resolved_at = datetime.now(timezone.utc)
+    report.resolved_by = user.get("email")
+    notify(db, report.reporter_email, "report_fixed", f"Corrigieron lo que avisaste en {spot.name}",
+           body="¡Gracias por avisar!", link=f"/spots/{spot.slug}" if spot.slug else None)
 
 
 def notify_review_deleted(db: Session, review):

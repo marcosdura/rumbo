@@ -12,7 +12,7 @@ type SpotRef = { id: number; name: string; slug: string | null }
 type Missing = { count: number; spots: SpotRef[] }
 
 export type AdminSummary = {
-  queues: Record<"new_spots" | "changes" | "contributions" | "reports" | "claims", Queue>
+  queues: Record<"new_spots" | "changes" | "contributions" | "reports" | "claims" | "bugs", Queue>
   metrics: Record<"users" | "reviews" | "favorites" | "views" | "new_spots", Pair>
   views_by_day: { day: string; count: number }[]
   top_viewed: (SpotRef & { count: number })[]
@@ -27,6 +27,7 @@ export const QUEUES: { key: keyof AdminSummary["queues"]; label: string; tab: Ad
   { key: "contributions", label: "Aportes de la comunidad", tab: "cambios" },
   { key: "reports", label: "Reportes", tab: "reportes" },
   { key: "claims", label: "Pedidos de responsables", tab: "reclamos" },
+  { key: "bugs", label: "Problemas de la página", tab: "problemas" },
 ]
 
 const METRICS: { key: keyof AdminSummary["metrics"]; label: string }[] = [
@@ -111,7 +112,10 @@ export default function SummaryTab({ summary, loading, error, onGo, now }: {
   if (error) return <p role="alert" style={{ color: "var(--danger)", fontSize: 14 }}>{error}</p>
   if (loading || !summary) return <p style={{ color: "var(--muted)", fontSize: 14 }}>Cargando...</p>
 
-  const pendingTotal = QUEUES.reduce((n, q) => n + summary.queues[q.key].count, 0)
+  // Una cola que el backend todavía no manda (recién agregada, antes de que
+  // se despliegue) no se muestra, en vez de romper el resumen.
+  const queues = QUEUES.filter(q => summary.queues[q.key])
+  const pendingTotal = queues.reduce((n, q) => n + summary.queues[q.key].count, 0)
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
@@ -130,7 +134,7 @@ export default function SummaryTab({ summary, loading, error, onGo, now }: {
       <section aria-labelledby="bandeja">
         <p id="bandeja" style={sectionTitle}>Para revisar {pendingTotal > 0 ? `(${pendingTotal})` : ""}</p>
         <div className="admin-grid">
-          {QUEUES.map(q => {
+          {queues.map(q => {
             const { count, oldest } = summary.queues[q.key]
             return (
               <button key={q.key} type="button" className={`admin-queue ${count > 0 ? "has-work" : "is-clear"}`} onClick={() => onGo(q.tab)}>

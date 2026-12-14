@@ -22,11 +22,13 @@ interface Props {
   // Para el título del modal: "este lugar", "esta reseña"...
   what: string
   label?: string
+  // Lo que se dice al enviarlo.
+  sentLabel?: string
   className?: string
   style?: CSSProperties
 }
 
-export default function ReportButton({ targetKind, targetId, what, label = "Reportar", className, style }: Props) {
+export default function ReportButton({ targetKind, targetId, what, label = "Reportar", sentLabel = "✓ Gracias, lo vamos a revisar", className, style }: Props) {
   const { data: session } = useSession()
   const [open, setOpen] = useState(false)
   const [showAuth, setShowAuth] = useState(false)
@@ -78,7 +80,7 @@ export default function ReportButton({ targetKind, targetId, what, label = "Repo
   }
 
   if (sent) {
-    return <span className={className} style={{ ...style, cursor: "default" }} role="status">✓ Gracias, lo vamos a revisar</span>
+    return <span className={className} style={{ ...style, cursor: "default" }} role="status">{sentLabel}</span>
   }
 
   return (

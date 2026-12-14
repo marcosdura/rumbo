@@ -25,6 +25,7 @@ vi.mock("@/lib/api", () => ({
   api: {
     get: (url: string, opts?: { params?: unknown }) => {
       if (url === "/spots/mine") return failMine ? Promise.reject(new Error("500")) : Promise.resolve({ data: mine })
+      if (url.endsWith("/error-reports")) return Promise.resolve({ data: [] })
       if (url.endsWith("/owner-stats")) return stats ? Promise.resolve({ data: stats }) : Promise.reject(new Error("500"))
       reviewParams.push(opts?.params)
       return Promise.resolve(reviewPages.shift() ?? { data: [], totalCount: 0 })

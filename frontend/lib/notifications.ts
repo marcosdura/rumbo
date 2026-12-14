@@ -37,6 +37,8 @@ export function notificationIcon(kind: string): string {
   if (kind.endsWith("rejected") || kind === "review_deleted") return "⚠️"
   if (kind === "new_review") return "⭐"
   if (kind === "spot_new_content") return "➕"
+  if (kind === "spot_error_reported") return "⚑"
+  if (kind === "report_fixed" || kind === "bug_report_resolved") return "✅"
   if (kind.startsWith("admin_")) return "🛠️"
   return "🔔"
 }

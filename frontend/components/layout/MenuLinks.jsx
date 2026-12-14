@@ -5,6 +5,7 @@
 // desincronizaban (el hero se quedó sin "Agregar lugar").
 import Link from "next/link"
 import { signOut } from "next-auth/react"
+import BugReportButton from "@/components/ui/BugReportButton"
 
 export const MENU_LINKS = [
   { href: "/", icon: "🏠", label: "Inicio" },
@@ -42,6 +43,9 @@ export default function MenuLinks({ session, isLoggedIn, Avatar, pathname, onClo
           <span className="menu-link-icon">{l.icon}</span> {l.label}
         </Link>
       ))}
+      <BugReportButton className="menu-link" onOpen={onClose}>
+        <span className="menu-link-icon">🐞</span> Reportar un problema
+      </BugReportButton>
       <div className="menu-divider" />
 
       {isLoggedIn ? (

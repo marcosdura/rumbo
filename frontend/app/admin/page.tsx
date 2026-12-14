@@ -19,6 +19,7 @@ import EditSpotModal from "./EditSpotModal"
 import AdminSidebar from "./AdminSidebar"
 import ImportRoutesTab from "./ImportRoutesTab"
 import BlogTab from "./BlogTab"
+import BugReportsTab from "./BugReportsTab"
 import ImportPlacesTab from "./ImportPlacesTab"
 import RejectModal, { type RejectType } from "./RejectModal"
 import { TAB_GROUPS, listsFor, sectionTitle, splitByOwner, tabCounts, visibleSpots } from "./adminNav"
@@ -312,6 +313,8 @@ export default function AdminPage() {
         )}
 
         {mode === "blog" && <BlogTab token={token} />}
+
+        {mode === "problemas" && <BugReportsTab token={token} />}
 
         {/* Los importados aparecen en Lugares / Lugares nuevos: la lista se recarga. */}
         {mode === "importar-lugares" && <ImportPlacesTab token={token} onImported={() => refreshSpots().catch(() => {})} />}

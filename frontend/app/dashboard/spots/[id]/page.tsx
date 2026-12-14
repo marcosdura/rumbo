@@ -18,6 +18,7 @@ import ReviewsTab from "./ReviewsTab"
 import ContentTab from "./ContentTab"
 import ChangeRequestBanner from "./ChangeRequestBanner"
 import RejectionBanner from "./RejectionBanner"
+import ErrorReportsBanner from "./ErrorReportsBanner"
 import { DashboardHeader, OwnerStats } from "./DashboardHeader"
 import { useSpotForm } from "./useSpotForm"
 import { useStagedPhotos } from "./useStagedPhotos"
@@ -308,6 +309,8 @@ export default function SpotDashboardPage() {
             dismissing={dismissing}
           />
         )}
+
+        {spot.is_approved && <ErrorReportsBanner spotId={spot.id} token={token} />}
 
         <OwnerStats spot={spot} stats={stats} />
 

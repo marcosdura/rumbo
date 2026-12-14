@@ -57,10 +57,10 @@ export type AdminChangeRequest = {
 // se sigue ahí y los avisos de admin llevan directo a la suya.
 export type AdminMode =
   | "resumen"
-  | "nuevos" | "cambios" | "reportes" | "reclamos"
+  | "nuevos" | "cambios" | "reportes" | "reclamos" | "problemas"
   | "lugares" | "fotos" | "importar-vias" | "cuentas-eliminadas"
   | "blog" | "importar-lugares"
 
-export const ADMIN_MODES: AdminMode[] = ["resumen", "nuevos", "cambios", "reportes", "reclamos", "lugares", "fotos", "importar-vias", "cuentas-eliminadas", "blog", "importar-lugares"]
+export const ADMIN_MODES: AdminMode[] = ["resumen", "nuevos", "cambios", "reportes", "reclamos", "problemas", "lugares", "fotos", "importar-vias", "cuentas-eliminadas", "blog", "importar-lugares"]
 
 export type SortBy = "name" | "category" | "department" | "date_desc" | "date_asc"

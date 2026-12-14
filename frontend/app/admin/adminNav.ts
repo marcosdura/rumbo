@@ -10,6 +10,7 @@ export const TAB_GROUPS: SidebarGroup[] = [
     { id: "cambios", label: "📝 Cambios y aportes" },
     { id: "reportes", label: "⚑ Reportes" },
     { id: "reclamos", label: "🙋 Responsables" },
+    { id: "problemas", label: "🐞 Problemas de la página" },
   ] },
   { title: "Gestión", tabs: [
     { id: "lugares", label: "🗺️ Lugares" },

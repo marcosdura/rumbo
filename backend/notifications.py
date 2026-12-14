@@ -29,6 +29,7 @@ ADMIN_TABS = {
     "admin_contribution": "cambios",
     "admin_report": "reportes",
     "admin_claim": "reclamos",
+    "admin_bug_report": "problemas",
 }
 
 

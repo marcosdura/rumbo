@@ -204,3 +204,14 @@
   .spot-rating-wrap .rating-badge { display: none; }
   .spot-meta-row .spot-activities { margin-top: 10px; justify-content: flex-start; }
 }
+
+/* "¿Algo está mal o cambió?": a la vista, antes de las reseñas. */
+.spot-report-box {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 14px 18px;
+  font-family: var(--font-dm-sans), sans-serif;
+}
+.spot-report-btn {
+  padding: 8px 14px; border-radius: 10px; font-size: 13px; font-weight: 600; font-family: inherit;
+  border: 1px solid #f2c94c; background: #fff8e1; color: #5c4a12; cursor: pointer; white-space: nowrap;
+}

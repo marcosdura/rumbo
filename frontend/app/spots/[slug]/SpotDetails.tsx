@@ -393,6 +393,25 @@ function SpotDetail({ spot, preview = false }: { spot: SpotPageData; preview?: b
               {/* El mapa, a todo el ancho, justo antes de las reseñas. */}
               <MapCard lat={spot.lat} lng={spot.lng} name={spot.name} />
 
+              {/* Cuándo cambió por última vez la información y, a la vista,
+                  cómo avisar si algo está mal o ya no es así (antes era un
+                  link chiquito al pie, después de los lugares cercanos). Si
+                  el lugar tiene dueño le llega a él, que lo corrige
+                  (backend/reports.py). El dueño no reporta su propio lugar. */}
+              {!preview && !viewer.is_owner && (
+                <div className="spot-report-box">
+                  <div style={{ minWidth: 0 }}>
+                    <p style={{ fontSize: 14, fontWeight: 600, color: "#1b1b19", margin: 0 }}>¿Algo está mal o cambió?</p>
+                    <p style={{ fontSize: 12, color: "var(--muted-strong)", margin: "2px 0 0" }}>
+                      {lastUpdatedLabel(spot.info_updated_at) ? `${lastUpdatedLabel(spot.info_updated_at)}. ` : ""}Avisanos y lo corregimos.
+                    </p>
+                  </div>
+                  <ReportButton targetKind="spot" targetId={spot.id} what="un error en este lugar" label="⚑ Avisar un error"
+                    sentLabel={spot.open_to_photos ? "✓ ¡Gracias! Lo vamos a revisar." : "✓ ¡Gracias! Le avisamos a quien lo administra."}
+                    className="btn-hover spot-report-btn" />
+                </div>
+              )}
+
               {/* Reviews */}
               <div id="reviews">
                 <ReviewsSection spotId={spot.id} />
@@ -400,16 +419,10 @@ function SpotDetail({ spot, preview = false }: { spot: SpotPageData; preview?: b
 
               <NearbySpots spotId={spot.id} />
 
-              {/* Cuándo cambió por última vez la información, y al lado cómo
-                  avisar si algo ya no es así. El dueño no reporta su propio
-                  lugar (el backend tampoco lo deja). */}
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+              {/* El dueño (y la vista previa) ven igual cuándo se actualizó. */}
+              {(preview || viewer.is_owner) && (
                 <p style={{ fontSize: 12, color: "var(--muted)", margin: 0 }}>{lastUpdatedLabel(spot.info_updated_at)}</p>
-                {!viewer.is_owner && (
-                  <ReportButton targetKind="spot" targetId={spot.id} what="este lugar" label="⚑ Reportar este lugar"
-                    className="text-btn" style={{ fontSize: 12 }} />
-                )}
-              </div>
+              )}
             </div>
 
           </main>

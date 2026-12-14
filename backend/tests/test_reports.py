@@ -189,3 +189,70 @@ def test_el_borrado_de_reseñas_va_solo_por_reportes(client, review):
     # El segundo camino (DELETE /admin/reviews) no lo usaba la interfaz y no
     # borraba la foto de la reseña: ya no existe.
     assert client.delete(f"/admin/reviews/review/{review.id}", headers=as_user(ADMIN)).status_code in (404, 405)
+
+
+# -------- Errores en un lugar: le llegan a su dueño, que los corrige --------
+
+def error_reports(client, spot_id, user=OWNER):
+    return client.get(f"/spots/{spot_id}/error-reports", headers=as_user(user))
+
+
+def fixed(client, spot_id, report_id, user=OWNER):
+    return client.post(f"/spots/{spot_id}/error-reports/{report_id}/fixed", headers=as_user(user))
+
+
+def test_el_duenio_recibe_el_aviso_y_lo_ve_en_su_panel_sin_quien_lo_mando(client, db, make_spot):
+    from models import Notification
+    spot = make_spot()
+    report(client, "spot", spot.id, reason="closed", comment="Cerró en 2025")
+    aviso = db.query(Notification).filter_by(user_email=OWNER).one()
+    assert (aviso.kind, aviso.title, aviso.body, aviso.link) == (
+        "spot_error_reported", f"Avisaron un error en {spot.name}",
+        "El lugar ya no existe o cerró: «Cerró en 2025»", f"/dashboard/spots/{spot.id}")
+    [seen] = error_reports(client, spot.id).json()
+    assert seen["reason_label"] == "El lugar ya no existe o cerró" and seen["comment"] == "Cerró en 2025"
+    assert "reporter_email" not in seen
+
+
+def test_spam_u_ofensivo_solo_al_admin(client, db, make_spot):
+    from models import Notification
+    spot = make_spot()
+    report(client, "spot", spot.id, reason="spam")
+    assert db.query(Notification).filter_by(user_email=OWNER).count() == 0
+    assert error_reports(client, spot.id).json() == []
+
+
+def test_un_lugar_sin_duenio_no_le_avisa_a_nadie_mas(client, db, make_spot):
+    from models import Notification
+    spot = make_spot(owner=ADMIN)
+    report(client, "spot", spot.id)
+    assert [n.user_email for n in db.query(Notification)] == [ADMIN]
+
+
+def test_corregido_se_cierra_y_quien_aviso_se_entera(client, db, make_spot):
+    from models import Notification
+    spot = make_spot()
+    report(client, "spot", spot.id)
+    report_id = db.query(Report).one().id
+    assert fixed(client, spot.id, report_id).status_code == 200
+    r = db.query(Report).one()
+    db.refresh(r)
+    assert (r.status, r.resolution, r.resolved_by) == ("actioned", "fixed", OWNER)
+    aviso = db.query(Notification).filter_by(user_email=REPORTER).one()
+    assert aviso.title == f"Corrigieron lo que avisaste en {spot.name}"
+    assert error_reports(client, spot.id).json() == []
+    # Ni en la cola del admin ni dos veces.
+    assert queue(client) == []
+    assert fixed(client, spot.id, report_id).status_code == 409
+
+
+def test_solo_su_duenio(client, db, make_spot):
+    spot = make_spot()
+    other_spot = make_spot(name="Otro", slug="otro", owner=OTHER)
+    report(client, "spot", spot.id)
+    report_id = db.query(Report).one().id
+    assert error_reports(client, spot.id, user=OTHER).status_code == 403
+    assert fixed(client, spot.id, report_id, user=OTHER).status_code == 403
+    # Por otro lugar suyo tampoco llega al aviso de este.
+    assert fixed(client, other_spot.id, report_id, user=OTHER).status_code == 404
+    assert fixed(client, spot.id, report_id, user=ADMIN).status_code == 200

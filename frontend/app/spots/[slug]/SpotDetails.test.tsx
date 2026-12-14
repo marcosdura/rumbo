@@ -89,7 +89,7 @@ describe("Página del lugar en el celular", () => {
 })
 
 describe("Página del lugar: el orden del contenido", () => {
-  it("descripción, la card de detalles, y el mapa al final justo antes de las reseñas", async () => {
+  it("descripción, la card de detalles, el mapa y el aviso de errores justo antes de las reseñas", async () => {
     const { container } = render(<SpotDetail spot={spot("Camping", { description: "Un lugar lindo", lat: -34, lng: -55 })} />)
     await screen.findByText("Cerro Arequita")
     const description = screen.getByText("Un lugar lindo")
@@ -99,17 +99,28 @@ describe("Página del lugar: el orden del contenido", () => {
     const before = (a: Element, b: Element) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
     expect(before(description, info)).toBe(true)
     expect(before(info, map)).toBe(true)
-    expect(map.nextElementSibling).toBe(reviews)
+    const reportBox = container.querySelector(".spot-report-box")!
+    expect(map.nextElementSibling).toBe(reportBox)
+    expect(reportBox.nextElementSibling).toBe(reviews)
     // Detalles, información práctica y contacto en columnas.
     expect(info.querySelector(".detail-columns")).toBeTruthy()
   })
 })
 
 describe("Página del lugar: está al día", () => {
-  it("dice cuándo se actualizó y al lado deja reportar", async () => {
-    render(<SpotDetail spot={spot("Camping", { info_updated_at: "2026-10-21T15:00:00+00:00" })} />)
-    const label = await screen.findByText("Última actualización: 21 de octubre de 2026")
-    expect(label.parentElement!.textContent).toContain("Reportar este lugar")
+  it("dice cuándo se actualizó y, a la vista, cómo avisar un error", async () => {
+    const { container } = render(<SpotDetail spot={spot("Camping", { info_updated_at: "2026-10-21T15:00:00+00:00" })} />)
+    await screen.findByText("Cerro Arequita")
+    const box = container.querySelector(".spot-report-box")!
+    expect(box.textContent).toContain("¿Algo está mal o cambió?")
+    expect(box.textContent).toContain("Última actualización: 21 de octubre de 2026. Avisanos y lo corregimos.")
+    expect(screen.getByRole("button", { name: "⚑ Avisar un error" })).toBeTruthy()
+  })
+
+  it("sin fecha de actualización, igual invita a avisar", async () => {
+    const { container } = render(<SpotDetail spot={spot("Camping", { info_updated_at: null })} />)
+    await screen.findByText("Cerro Arequita")
+    expect(container.querySelector(".spot-report-box p + p")!.textContent).toBe("Avisanos y lo corregimos.")
   })
 })
 
@@ -179,7 +190,7 @@ describe("Página del lugar: accesos para sumar contenido", () => {
 
   it("cualquiera puede reportar el lugar, menos su dueño", async () => {
     render(<SpotDetail spot={spot("Camping")} />)
-    expect(await screen.findByRole("button", { name: "⚑ Reportar este lugar" })).toBeTruthy()
+    expect(await screen.findByRole("button", { name: "⚑ Avisar un error" })).toBeTruthy()
   })
 
   it("el dueño no ve Reportar en su propio lugar", async () => {
@@ -187,7 +198,7 @@ describe("Página del lugar: accesos para sumar contenido", () => {
     viewer = { is_owner: true, is_admin: false, pending: [] }
     render(<SpotDetail spot={spot("Camping")} />)
     await screen.findByRole("link", { name: "Administrar →" })
-    expect(screen.queryByRole("button", { name: "⚑ Reportar este lugar" })).toBeNull()
+    expect(screen.queryByRole("button", { name: "⚑ Avisar un error" })).toBeNull()
   })
 })
 

@@ -1,6 +1,7 @@
 import Image from "next/image"
 import Link from "next/link"
 import { activityHref } from "@/lib/places"
+import BugReportButton from "@/components/ui/BugReportButton"
 
 // Sin "use client": no tiene estado, así que no manda JavaScript a cada página.
 
@@ -120,6 +121,16 @@ export default function Footer() {
         .sf-col-links.two-cols {
           display: grid; grid-template-columns: repeat(2, max-content); column-gap: 28px; row-gap: 9px;
         }
+        /* "Reportar un problema" es un botón (abre un formulario), con el
+           aspecto de los links de al lado. */
+        .sf-col-links button {
+          font-family: inherit; background: none; border: none; padding: 0;
+          cursor: pointer; text-align: left;
+          font-size: 13px; color: var(--muted-strong); transition: color 0.15s;
+        }
+        @media (hover: hover) {
+          .sf-col-links button:hover { color: var(--primary-dark); }
+        }
         .sf-col-links a {
           font-size: 13px;
           color: var(--muted-strong);
@@ -224,6 +235,7 @@ export default function Footer() {
               <li><Link href="/legal#privacidad">Política de privacidad</Link></li>
               <li><Link href="/legal#terminos">Términos de uso</Link></li>
               <li><Link href="/legal#contacto">Contacto</Link></li>
+              <li><BugReportButton /></li>
             </ul>
           </div>
 

@@ -268,6 +268,28 @@ class Report(Base):
     spot = relationship("SpotDB", back_populates="reports")
 
 
+class BugReport(Base):
+    """Un problema de la página que avisa alguien (bug_reports.py): algo que
+    no anda, no carga o se ve mal. Con o sin cuenta. Lo ve el admin en su
+    panel y lo marca resuelto; si quien avisó tenía cuenta, se entera."""
+    __tablename__ = "bug_reports"
+
+    id             = Column(Integer, primary_key=True, index=True)
+    description    = Column(Text, nullable=False)
+    # Dónde estaba (la ruta de la página) y con qué navegador: lo que hace
+    # falta para reproducirlo, sin pedírselo a quien avisa.
+    page           = Column(String(500), nullable=True)
+    user_agent     = Column(String(300), nullable=True)
+    reporter_email = Column(String, nullable=True, index=True)
+    # open | resolved
+    status         = Column(String, nullable=False, default="open", index=True)
+    # Lo que el admin anota al resolverlo (lo ve quien avisó).
+    resolution     = Column(String(500), nullable=True)
+    created_at     = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    resolved_at    = Column(DateTime(timezone=True), nullable=True)
+    resolved_by    = Column(String, nullable=True)
+
+
 class Contribution(Base):
     """Registro de un aporte (algo nuevo sumado a un spot ya aprobado) y su
     revisión. El aporte en sí vive en su tabla de siempre con is_approved =

@@ -3,7 +3,7 @@ import contextlib
 import os
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
-from routers import admin_summary, spots, spot_owner, spot_admin, categories, amenities, routes, sectors, upsert, images, favorites, reviews, users, glamping, climbingroutes, change_requests, contributions, reports, notifications, claims, home, me, item_photos, owner_edits, spot_forecast, blog, localities
+from routers import admin_summary, spots, spot_owner, spot_admin, categories, amenities, routes, sectors, upsert, images, favorites, reviews, users, glamping, climbingroutes, change_requests, contributions, reports, notifications, claims, home, me, item_photos, owner_edits, spot_forecast, blog, localities, bug_reports
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -129,3 +129,4 @@ app.include_router(spot_forecast.router)
 app.include_router(blog.router)
 app.include_router(blog.admin_router)
 app.include_router(localities.router)
+app.include_router(bug_reports.router)

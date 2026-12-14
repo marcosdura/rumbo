@@ -16,7 +16,7 @@ from sqlalchemy import func, or_
 from sqlalchemy.orm import Session
 
 from models import (
-    Contribution, Favorite, Report, Review, SpotChangeRequest,
+    BugReport, Contribution, Favorite, Report, Review, SpotChangeRequest,
     SpotClaim, SpotDB, SpotImage, SpotView, User,
 )
 
@@ -48,6 +48,7 @@ def queues(db: Session) -> dict:
         "contributions": _queue(db.query(Contribution).filter(Contribution.status == "pending"), Contribution.created_at),
         "reports": {**_queue(open_reports, Report.created_at), "count": report_groups},
         "claims": _queue(db.query(SpotClaim).filter(SpotClaim.status == "pending"), SpotClaim.created_at),
+        "bugs": _queue(db.query(BugReport).filter(BugReport.status == "open"), BugReport.created_at),
     }
 
 
