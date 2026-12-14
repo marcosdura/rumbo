@@ -33,7 +33,35 @@ def delete_spot(request: Request, spot_id: int, db: Session = Depends(get_db), a
     db_spot = db.query(SpotDB).execution_options(include_pending=True).filter(SpotDB.id == spot_id).first()
     if not db_spot:
         raise HTTPException(status_code=404, detail="Spot not found")
+    _delete_spot(db, db_spot)
+    db.commit()
+    return {"message": "Spot deleted"}
 
+
+class SpotDeleteMany(BaseModel):
+    ids: list[int] = Field(min_length=1, max_length=place_import.MAX_ROWS)
+
+
+@router.post("/admin/spots/delete-many")
+@limiter.limit("10/minute")
+def delete_many_spots(request: Request, body: SpotDeleteMany, db: Session = Depends(get_db), admin: dict = Depends(get_current_admin_user)):
+    """"Eliminar todos" de Lugares nuevos (ej. borrar una importación para
+    volver a subirla corregida). Solo los que no están publicados: uno
+    publicado que se cuele en la lista se saltea."""
+    spots = (
+        db.query(SpotDB).execution_options(include_pending=True)
+        .filter(SpotDB.id.in_(set(body.ids)), SpotDB.is_approved.is_(False))
+        .all()
+    )
+    deleted = [s.id for s in spots]
+    for spot in spots:
+        _delete_spot(db, spot)
+    db.commit()
+    return {"deleted": deleted}
+
+
+def _delete_spot(db: Session, db_spot: SpotDB) -> None:
+    spot_id = db_spot.id
     images = db.query(SpotImage).filter(SpotImage.spot_id == spot_id).all()
     # Las fotos de un pedido de cambio pendiente también están en Cloudinary
     # (sin fila en spot_images): el cascade borra el pedido, pero no el archivo.
@@ -55,9 +83,6 @@ def delete_spot(request: Request, spot_id: int, db: Session = Depends(get_db), a
     # relationships de SpotDB tienen cascade="all, delete-orphan", db.delete
     # hace que SQLAlchemy arme el orden de DELETEs solo.
     db.delete(db_spot)
-    db.commit()
-
-    return {"message": "Spot deleted"}
 
 
 @router.get("/admin/spots")

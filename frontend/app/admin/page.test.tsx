@@ -23,6 +23,7 @@ vi.mock("@/lib/api", () => {
   const call = (method: string) => (url: string) => {
     calls.push(`${method} ${url}`)
     if (failing.some(f => url.includes(f))) return Promise.reject(new ApiError(500, "Error 500"))
+    if (url === "/admin/spots/delete-many") return Promise.resolve({ data: { deleted: spots.map(s => s.id) } })
     if (method === "get") return Promise.resolve({ data: url === "/admin/spots" ? spots : url === "/admin/summary" ? summary : [] })
     return Promise.resolve({ data: {} })
   }
@@ -92,6 +93,21 @@ describe("Aprobar todos", () => {
     // Más recientes primero: 3, 2 (falla) y el 1 no se intenta.
     expect(calls.filter(c => c.startsWith("patch"))).toEqual(["patch /admin/spots/3/approve", "patch /admin/spots/2/approve"])
     expect(screen.getByRole("alert").textContent).toContain("«Lugar 2»")
+  })
+})
+
+describe("Eliminar todos", () => {
+  it("pide escribir CONFIRMAR y borra los que se ven de una vez", async () => {
+    spots = [spot(1), spot(2)]
+    await loadNew()
+    fireEvent.click(screen.getByRole("button", { name: "Eliminar todos (2)" }))
+    const dialog = screen.getByRole("dialog")
+    expect(dialog.textContent).toContain("¿Eliminar 2 lugares?")
+    fireEvent.change(within(dialog).getByRole("textbox"), { target: { value: "CONFIRMAR" } })
+    await act(async () => { fireEvent.click(within(dialog).getByRole("button", { name: "Eliminar todos" })) })
+    expect(calls.filter(c => c.startsWith("post"))).toEqual(["post /admin/spots/delete-many"])
+    expect(screen.queryByText("Lugar 1")).toBeNull()
+    expect(screen.queryByRole("dialog")).toBeNull()
   })
 })
 

@@ -29,6 +29,8 @@ interface Props {
   onApprove: (id: number, approved: boolean) => Promise<boolean>
   // "Aprobar todos" (los que se ven): la página pide confirmación.
   onApproveAllRequest: (spots: AdminSpot[]) => void
+  // "Eliminar todos" (los que se ven): la página pide confirmación.
+  onDeleteAllRequest?: (spots: AdminSpot[]) => void
   // "Lugares nuevos" es esta misma lista, fija en pendientes y sin los filtros.
   showFilters?: boolean
   // Rechazar (nuevo) o despublicar (aprobado): pide motivo.
@@ -47,7 +49,7 @@ const STATUS_PILL = {
 export default function SpotsTab({
   displayed, pending, rejected, filter, setFilter, searchSpots, setSearchSpots,
   sortBy, setSortBy, loadError, loading, actionLoading, onApprove, onRejectRequest, onEdit, onDeleteRequest,
-  onApproveAllRequest, showFilters = true,
+  onApproveAllRequest, onDeleteAllRequest, showFilters = true,
 }: Props) {
   return (
     <div>
@@ -74,7 +76,15 @@ export default function SpotsTab({
       </div>
 
       {filter === "pending" && displayed.length > 1 && (
-        <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>
+        <div style={{ display: "flex", justifyContent: "flex-end", gap: 8, marginBottom: 10 }}>
+          {onDeleteAllRequest && (
+            <button
+              onClick={() => onDeleteAllRequest(displayed)}
+              style={{ padding: "7px 16px", borderRadius: 10, fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "inherit", background: "#fff", color: "var(--danger)", border: "1px solid #fecaca" }}
+            >
+              Eliminar todos ({displayed.length})
+            </button>
+          )}
           <button
             onClick={() => onApproveAllRequest(displayed)}
             style={{ padding: "7px 16px", borderRadius: 10, fontSize: 12, fontWeight: 600, cursor: "pointer", fontFamily: "inherit", background: "var(--primary)", color: "#fff", border: "none" }}

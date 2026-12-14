@@ -34,6 +34,12 @@ export function useSpotActions({ token, spots, setSpots, refreshSpots, setNotice
   // "Aprobar todos": pide confirmación antes.
   const [approveAll, setApproveAll] = useState<AdminSpot[] | null>(null)
   const [approvingAll, setApprovingAll] = useState(false)
+  // "Eliminar todos" (los nuevos que se ven): ej. borrar una importación para
+  // volver a subirla. Rechazarlos no alcanza: el importador saltea los nombres
+  // que ya existen, rechazados incluidos.
+  const [deleteAll, setDeleteAllState] = useState<AdminSpot[] | null>(null)
+  const [deletingAll, setDeletingAll] = useState(false)
+  const [deleteAllError, setDeleteAllError] = useState<string | null>(null)
 
   const spotName = (id: number) => spots.find(s => s.id === id)?.name ?? "el lugar"
   const updateSpot = (id: number, change: (s: AdminSpot) => AdminSpot) => setSpots(prev => prev.map(s => s.id === id ? change(s) : s))
@@ -67,6 +73,32 @@ export function useSpotActions({ token, spots, setSpots, refreshSpots, setNotice
     }
     setApprovingAll(false)
     setApproveAll(null)
+  }
+
+  function setDeleteAll(list: AdminSpot[] | null) {
+    setDeleteAllError(null)
+    setDeleteAllState(list)
+  }
+
+  // De a 500 (el máximo del backend). Si falla, el modal queda con el error.
+  async function deleteAllConfirmed() {
+    if (!deleteAll) return
+    setDeletingAll(true)
+    setDeleteAllError(null)
+    const ids = deleteAll.map(s => s.id)
+    try {
+      for (let i = 0; i < ids.length; i += 500) {
+        const { data } = await api.post<{ deleted: number[] }>("/admin/spots/delete-many", { ids: ids.slice(i, i + 500) }, { token })
+        const gone = new Set(data?.deleted ?? [])
+        setSpots(prev => prev.filter(s => !gone.has(s.id)))
+      }
+    } catch (e) {
+      setDeleteAllError(errorText(e, "No se pudieron eliminar todos. Intentá de nuevo."))
+      setDeletingAll(false)
+      return
+    }
+    setDeletingAll(false)
+    setDeleteAllState(null)
   }
 
   function requestDelete(id: number) {
@@ -148,6 +180,7 @@ export function useSpotActions({ token, spots, setSpots, refreshSpots, setNotice
   return {
     actionLoading, setActionLoading, photoLoading,
     approve, approveAll, setApproveAll, approvingAll, approveAllConfirmed,
+    deleteAll, setDeleteAll, deletingAll, deleteAllError, deleteAllConfirmed,
     deleteConfirmId, setDeleteConfirmId, deleteError, requestDelete, remove,
     reactivate,
     setMainPhoto, photoToDelete, setPhotoToDelete, photoDeleteError, setPhotoDeleteError, requestPhotoDelete, deletePhoto,

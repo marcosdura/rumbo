@@ -257,6 +257,7 @@ export default function AdminPage() {
             onEdit={actions.setEditingSpot}
             onDeleteRequest={actions.requestDelete}
             onApproveAllRequest={actions.setApproveAll}
+            onDeleteAllRequest={actions.setDeleteAll}
           />
         )}
 
@@ -369,6 +370,19 @@ export default function AdminPage() {
         loadingLabel="Aprobando..."
         onCancel={() => actions.setApproveAll(null)}
         onConfirm={actions.approveAllConfirmed}
+      />
+
+      <ConfirmModal
+        open={actions.deleteAll !== null}
+        title={`¿Eliminar ${actions.deleteAll?.length ?? 0} lugares?`}
+        message="Se borran todos los que estás viendo en la lista, con sus fotos. No se puede deshacer."
+        confirmLabel="Eliminar todos"
+        confirmPhrase="CONFIRMAR"
+        loading={actions.deletingAll}
+        loadingLabel="Eliminando..."
+        error={actions.deleteAllError}
+        onCancel={() => actions.setDeleteAll(null)}
+        onConfirm={actions.deleteAllConfirmed}
       />
 
       <ConfirmModal

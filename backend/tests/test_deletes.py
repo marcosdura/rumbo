@@ -101,3 +101,21 @@ def test_owner_content_trae_todo_con_lo_pendiente(client, db, make_spot):
     [s] = body["sectors"]
     assert [(r["name"], r["is_approved"]) for r in s["routes"]] == [("Vía nueva", False)]
     assert "surf_schools" not in body and "kayaks" not in body
+
+
+# -------- Lugares: "Eliminar todos" de Lugares nuevos --------
+
+def test_admin_borra_varios_lugares_nuevos_pero_no_los_publicados(client, db, make_spot):
+    from models import SpotDB
+    nuevo1 = make_spot(name="Nuevo Uno", approved=False, photos=1).id
+    nuevo2 = make_spot(name="Nuevo Dos", approved=False).id
+    publicado = make_spot(name="Publicado", approved=True).id
+    r = client.post("/admin/spots/delete-many", json={"ids": [nuevo1, nuevo2, publicado]}, headers=as_user(ADMIN))
+    assert r.status_code == 200
+    assert sorted(r.json()["deleted"]) == sorted([nuevo1, nuevo2])
+    assert [s.id for s in every(db, SpotDB)] == [publicado]
+
+
+def test_solo_el_admin_borra_varios_lugares(client, db, make_spot):
+    spot = make_spot(approved=False)
+    assert client.post("/admin/spots/delete-many", json={"ids": [spot.id]}, headers=as_user(OWNER)).status_code == 403
