@@ -7,7 +7,7 @@ import { fold } from "@/lib/text"
 export type PlaceField =
   | "name" | "category" | "department" | "description" | "lat" | "lng" | "activities" | "price"
   | "email" | "instagram" | "whatsapp" | "pets_allowed" | "reservation_required" | "cell_signal"
-  | "access" | "season_start" | "season_end" | "source"
+  | "access" | "season_start" | "season_end" | "source" | "amenities"
 
 export type PlaceRow = { line: number; raw: Partial<Record<PlaceField, string | number>> }
 
@@ -26,7 +26,7 @@ export type PlaceImportResponse = {
 export const PLACE_TEMPLATE_HEADERS = [
   "Nombre", "Categoría", "Departamento", "Descripción", "Latitud", "Longitud", "Otras actividades",
   "Precio", "Email", "Instagram", "WhatsApp", "Mascotas", "Reserva", "Señal", "Acceso",
-  "Temporada desde", "Temporada hasta", "Fuente",
+  "Temporada desde", "Temporada hasta", "Fuente", "Comodidades",
 ] as const
 export const MAX_PLACE_ROWS = 500
 
@@ -51,6 +51,7 @@ const HEADERS: Record<PlaceField, string[]> = {
   season_start: ["temporada desde", "desde (mes)", "mes desde"],
   season_end: ["temporada hasta", "hasta (mes)", "mes hasta"],
   source: ["fuente", "link", "url"],
+  amenities: ["comodidades", "servicios"],
 }
 
 const text = (v: unknown) => (v === null || v === undefined ? "" : String(v)).trim()

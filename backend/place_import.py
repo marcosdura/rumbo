@@ -12,6 +12,8 @@ Con dry_run no se guarda nada (la vista previa antes de importar).
   lo que se corrigió a mano.
 - Los nuevos quedan en revisión ("Lugares nuevos"), salvo que se pida
   publicarlos ya. Son del admin (owner_email), como los que carga él.
+- "Comodidades": los nombres de la tabla amenities (Baños, Ducha, Parrillero…)
+  separados por coma o punto y coma (no por barra: "Restaurante/bar" es uno).
 """
 import math
 import re
@@ -20,7 +22,7 @@ from typing import Any
 
 from sqlalchemy.orm import Session
 
-from models import Category, SpotCategory, SpotDB
+from models import Amenity, Category, SpotAmenity, SpotCategory, SpotDB
 from slugs import spot_slug_taken, unique_slug
 from uruguay import DEPARTMENTS, LAT_RANGE, LNG_RANGE
 
@@ -32,7 +34,7 @@ NO = {"no", "n", "false", "0"}
 FIELDS = (
     "name", "category", "department", "description", "lat", "lng", "activities", "price",
     "email", "instagram", "whatsapp", "pets_allowed", "reservation_required", "cell_signal",
-    "access", "season_start", "season_end", "source",
+    "access", "season_start", "season_end", "source", "amenities",
 )
 
 
@@ -99,7 +101,7 @@ def _limited(value: Any, label: str, max_len: int, errors: list[str], multiline:
     return s
 
 
-def check_row(raw: dict, categories: dict[str, Category]) -> tuple[dict, list[str]]:
+def check_row(raw: dict, categories: dict[str, Category], amenities: dict[str, Amenity] | None = None) -> tuple[dict, list[str]]:
     """Los campos del lugar, validados, y lo que está mal."""
     errors: list[str] = []
     name = _text(raw.get("name"))
@@ -142,6 +144,17 @@ def check_row(raw: dict, categories: dict[str, Category]) -> tuple[dict, list[st
         elif extra is not category and extra not in activities:
             activities.append(extra)
 
+    spot_amenities: list[Amenity] = []
+    for part in re.split(r"[,;]", _text(raw.get("amenities"))):
+        part = part.strip()
+        if not part:
+            continue
+        amenity = (amenities or {}).get(fold(part))
+        if not amenity:
+            errors.append(f"Comodidades: «{part}» no es una de las de Rumbo")
+        elif amenity not in spot_amenities:
+            spot_amenities.append(amenity)
+
     access = fold(_text(raw.get("access")))
     is_public = None
     if access in ("publico", "publica"):
@@ -164,6 +177,7 @@ def check_row(raw: dict, categories: dict[str, Category]) -> tuple[dict, list[st
         "name": name,
         "category": category,
         "activities": activities,
+        "amenities": spot_amenities,
         "department": department,
         "description": _limited(raw.get("description"), "Descripción", 3000, errors, multiline=True) or "",
         "lat": lat,
@@ -192,11 +206,12 @@ def import_places(db: Session, rows: list[dict], *, owner_email: str, publish: b
     """Valida todas las filas y, si no es dry_run y ninguna tiene errores,
     crea las nuevas (sin commit). Devuelve el estado de cada fila."""
     categories = {fold(c.name): c for c in db.query(Category).order_by(Category.id).all()}
+    amenities = {fold(a.name): a for a in db.query(Amenity).order_by(Amenity.id).all() if a.name}
     existing = {fold(name) for (name,) in db.query(SpotDB.name).all() if name}
     seen: dict[str, int] = {}
     results = []
     for i, raw in enumerate(rows):
-        data, errors = check_row(raw if isinstance(raw, dict) else {}, categories)
+        data, errors = check_row(raw if isinstance(raw, dict) else {}, categories, amenities)
         key = fold(data["name"])
         status = "nuevo"
         if key and key in seen:
@@ -231,6 +246,8 @@ def import_places(db: Session, rows: list[dict], *, owner_email: str, publish: b
             db.add(SpotCategory(spot_id=spot.id, category_id=d["category"].id, is_primary=True))
             for extra in d["activities"]:
                 db.add(SpotCategory(spot_id=spot.id, category_id=extra.id, is_primary=False))
+            for amenity in d["amenities"]:
+                db.add(SpotAmenity(spot_id=spot.id, amenity_id=amenity.id))
             created += 1
 
     return {

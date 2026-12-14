@@ -112,3 +112,18 @@ def test_el_slug_no_choca_con_otro_lugar(client, db, make_spot):
 def test_limites_de_la_planilla(client):
     assert post(client, []).status_code == 422
     assert post(client, [row(name=f"L{i}") for i in range(501)]).status_code == 422
+
+
+def test_comodidades(client, db):
+    from models import Amenity, SpotAmenity
+    for name in ("Baños", "Restaurante/bar", "Agua potable"):
+        db.add(Amenity(name=name))
+    db.commit()
+    res = post(client, [row(amenities="banos; Restaurante/bar, Agua potable, Baños")], dry_run=False)
+    assert res.json()["created"] == 1
+    spot = db.query(SpotDB).one()
+    names = {sa.amenity.name for sa in db.query(SpotAmenity).filter_by(spot_id=spot.id)}
+    assert names == {"Baños", "Restaurante/bar", "Agua potable"}
+
+    res = post(client, [row(name="Otro", amenities="Baños, Jacuzzi")])
+    assert res.json()["rows"][0]["errors"] == ["Comodidades: «Jacuzzi» no es una de las de Rumbo"]

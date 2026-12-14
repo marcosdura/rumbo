@@ -98,7 +98,7 @@ export default function ImportPlacesTab({ token, onImported }: { token: string |
           Subí un Excel (.xlsx, como lo baja Google Sheets con Archivo → Descargar) o un CSV, un lugar por fila.
           Obligatorias: <strong>Nombre</strong>, <strong>Categoría</strong> (Camping, Glamping, Trekking, Escalada, Surf, Kayak o Motorhome)
           y <strong>Departamento</strong>. Opcionales: Descripción, Latitud, Longitud, Otras actividades (separadas por coma), Precio,
-          Email, Instagram, WhatsApp, Mascotas, Reserva y Señal (sí / no), Acceso (público / privado), Temporada desde y hasta (mes, 1 a 12) y Fuente (link).
+          Email, Instagram, WhatsApp, Mascotas, Reserva y Señal (sí / no), Acceso (público / privado), Temporada desde y hasta (mes, 1 a 12), Fuente (link) y Comodidades (Baños, Ducha, Parrillero…, separadas por coma).
           Un lugar que ya está en Rumbo (mismo nombre) se saltea: no se pisa nada.
         </p>
         <label style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 13, cursor: "pointer" }}>
