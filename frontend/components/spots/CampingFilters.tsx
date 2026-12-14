@@ -7,18 +7,8 @@ import {
   CampingFilterState,
   EMPTY_CAMPING_FILTERS,
 } from "../../lib/camping-filters"
-
-const AMENITY_ICONS: Record<string, string> = {
-  "Ducha":"🚿","Agua caliente":"🔥","Baños":"🚽","Agua potable":"🚰",
-  "Electricidad":"⚡","Lavadero":"🧼","Parrillero":"🔥","Cocina compartida":"🍳",
-  "Comedor":"🍽️","Heladera":"🧊","Leña disponible":"🪵","Sombra":"🌳",
-  "Mesas y bancos":"🪑","Parcelas delimitadas":"⛺","Acceso a río/lago/mar":"🌊",
-  "Playa":"🏖️","Cancha de fútbol":"⚽","Cancha de Voley":"🏐","Piscina":"🏊",
-  "Alquiler de bicis":"🚴","Kayak":"🛶","WiFi":"🛜","Acepta mascotas":"🐶",
-  "Proveeduría/kiosco":"🛒","Cafetería":"☕","Restaurante/bar":"🍺",
-  "Estacionamiento":"🚗","Seguridad":"🔒","Zona para fogón":"🏕️",
-  "Tomas para camper/van":"🔌","Área para motorhomes":"🚐",
-}
+// Los mismos íconos que al cargar el lugar.
+import { AMENITY_ICONS } from "../agregar-lugar/constants"
 
 interface Props {
   isOpen:         boolean

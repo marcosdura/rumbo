@@ -182,12 +182,31 @@ def _trekking_filters(query, difficulty, duration, distance, amenities, place_fl
     if routes_joined:
         query = query.distinct()
     query = _place_flags(query, *place_flags)
-    active = {k: v for k, v in amenities.items() if v is not None}
-    if active:
-        query = query.outerjoin(SpotDB.trekking_detail)
-        for field, val in active.items():
-            query = query.filter(getattr(TrekkingDetail, field) == val)
+    for field, val in amenities.items():
+        if val is None:
+            continue
+        in_detail = SpotDB.id.in_(select(TrekkingDetail.spot_id).where(getattr(TrekkingDetail, field) == val))
+        amenity = TREKKING_AMENITY_FALLBACK.get(field)
+        if val and amenity:
+            # O cargado como comodidad (los que también son camping, que no
+            # tienen trekking_detail: tenían estacionamiento y quedaban afuera).
+            has_amenity = SpotDB.id.in_(
+                select(SpotAmenity.spot_id).join(models.Amenity).where(models.Amenity.name == amenity)
+            )
+            query = query.filter(or_(in_detail, has_amenity))
+        else:
+            query = query.filter(in_detail)
     return query
+
+
+# Los servicios del filtro de trekking que un lugar también puede tener
+# cargados como comodidad (la de camping, por su nombre en amenities).
+TREKKING_AMENITY_FALLBACK = {
+    "parking": "Estacionamiento",
+    "potable_water": "Agua potable",
+    "bathrooms": "Baños",
+    "fire_pits": "Zona para fogón",
+}
 
 
 # Surf y kayak: los filtros son de las escuelas y los servicios (lugares

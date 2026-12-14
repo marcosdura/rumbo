@@ -8,6 +8,7 @@ export const CAMPING_AMENITY_GROUPS = [
       { id: 4,  label: "Agua potable" },
       { id: 5,  label: "Electricidad" },
       { id: 22, label: "WiFi" },
+      { id: 6,  label: "Lavadero" },
     ],
   },
   {
@@ -18,7 +19,10 @@ export const CAMPING_AMENITY_GROUPS = [
       { id: 9,  label: "Comedor" },
       { id: 10, label: "Heladera" },
       { id: 11, label: "Leña disponible" },
+      { id: 29, label: "Zona para fogón" },
       { id: 24, label: "Proveeduría/kiosco" },
+      { id: 25, label: "Cafetería" },
+      { id: 26, label: "Restaurante/bar" },
     ],
   },
   {
@@ -27,10 +31,19 @@ export const CAMPING_AMENITY_GROUPS = [
       { id: 15, label: "Acceso a río/lago/mar" },
       { id: 16, label: "Playa" },
       { id: 21, label: "Kayak" },
+      { id: 45, label: "Pesca" },
       { id: 20, label: "Alquiler de bicis" },
       { id: 17, label: "Cancha de fútbol" },
       { id: 18, label: "Cancha de vóley" },
       { id: 19, label: "Piscina" },
+    ],
+  },
+  {
+    label: "El terreno",
+    amenities: [
+      { id: 12, label: "Sombra" },
+      { id: 14, label: "Parcelas delimitadas" },
+      { id: 13, label: "Mesas y bancos" },
     ],
   },
   {

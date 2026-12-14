@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useSearchParams } from "next/navigation"
 import Link from "next/link"
 import dynamic from "next/dynamic"
@@ -13,6 +13,7 @@ import SurfFilterDrawer from "../../components/spots/SurfFilters"
 import ClimbingFilterDrawer from "../../components/spots/ClimbingFilters"
 import CampingFilterDrawer from "../../components/spots/CampingFilters"
 import { GlampingFilterDrawer, MotorhomeFilterDrawer } from "../../components/spots/StayFilters"
+import { FilterCountContext } from "../../components/spots/FilterDrawerShell"
 import type { GlampingFilterState, MotorhomeFilterState } from "../../lib/stay-filters"
 import type { TrekkingFilterState } from "../../lib/trekking-filters"
 import type { KayakFilterState } from "../../lib/kayak-filters"
@@ -120,6 +121,19 @@ export default function SearchPage({ initial = null }: { initial?: InitialResult
   function applyPanel<A extends FilterActivity>(a: A, state: unknown) {
     go(withPanelFilters(searchParams, a, state as never))
   }
+
+  // Cuántos quedarían con lo elegido en el panel, antes de aplicarlo: el
+  // mismo pedido que la búsqueda, de a un lugar (el total viene aparte).
+  const currentQuery = searchParams.toString()
+  const countWithPanel = useCallback((state: unknown, signal: AbortSignal) => {
+    if (!panelActivity) return Promise.resolve(0)
+    const params = new URLSearchParams(listQuery(withPanelFilters(new URLSearchParams(currentQuery), panelActivity, state as never)))
+    // El orden no cambia cuántos son, y por nombre es lo más barato.
+    params.set("sort", "name")
+    params.set("limit", "1")
+    return api.get<SpotListItem[]>(`/spots?${params}`, { signal })
+      .then(({ data, totalCount }) => totalCount ?? (Array.isArray(data) ? data.length : 0))
+  }, [currentQuery, panelActivity])
 
   // Compartido entre el efecto principal y "Cargar más": si cambian los
   // filtros mientras cualquiera de los dos está en vuelo, se cancela el
@@ -547,62 +561,64 @@ export default function SearchPage({ initial = null }: { initial?: InitialResult
 
       </main>
 
-      {panelActivity === "Trekking" && (
-        <FilterDrawer
-          isOpen={filterOpen}
-          onClose={() => setFilterOpen(false)}
-          appliedFilters={panelFilters as TrekkingFilterState}
-          onApply={f => applyPanel("Trekking", f)}
-        />
-      )}
-      {panelActivity === "Kayak" && (
-        <KayakFilterDrawer
-          isOpen={filterOpen}
-          onClose={() => setFilterOpen(false)}
-          appliedFilters={panelFilters as KayakFilterState}
-          onApply={f => applyPanel("Kayak", f)}
-        />
-      )}
-      {panelActivity === "Surf" && (
-        <SurfFilterDrawer
-          isOpen={filterOpen}
-          onClose={() => setFilterOpen(false)}
-          appliedFilters={panelFilters as SurfFilterState}
-          onApply={f => applyPanel("Surf", f)}
-        />
-      )}
-      {panelActivity === "Escalada" && (
-        <ClimbingFilterDrawer
-          isOpen={filterOpen}
-          onClose={() => setFilterOpen(false)}
-          appliedFilters={panelFilters as ClimbingFilterState}
-          onApply={f => applyPanel("Escalada", f)}
-        />
-      )}
-      {panelActivity === "Camping" && (
-        <CampingFilterDrawer
-          isOpen={filterOpen}
-          onClose={() => setFilterOpen(false)}
-          appliedFilters={panelFilters as CampingFilterState}
-          onApply={f => applyPanel("Camping", f)}
-        />
-      )}
-      {panelActivity === "Glamping" && (
-        <GlampingFilterDrawer
-          isOpen={filterOpen}
-          onClose={() => setFilterOpen(false)}
-          appliedFilters={panelFilters as GlampingFilterState}
-          onApply={f => applyPanel("Glamping", f)}
-        />
-      )}
-      {panelActivity === "Motorhome" && (
-        <MotorhomeFilterDrawer
-          isOpen={filterOpen}
-          onClose={() => setFilterOpen(false)}
-          appliedFilters={panelFilters as MotorhomeFilterState}
-          onApply={f => applyPanel("Motorhome", f)}
-        />
-      )}
+      <FilterCountContext.Provider value={countWithPanel}>
+        {panelActivity === "Trekking" && (
+          <FilterDrawer
+            isOpen={filterOpen}
+            onClose={() => setFilterOpen(false)}
+            appliedFilters={panelFilters as TrekkingFilterState}
+            onApply={f => applyPanel("Trekking", f)}
+          />
+        )}
+        {panelActivity === "Kayak" && (
+          <KayakFilterDrawer
+            isOpen={filterOpen}
+            onClose={() => setFilterOpen(false)}
+            appliedFilters={panelFilters as KayakFilterState}
+            onApply={f => applyPanel("Kayak", f)}
+          />
+        )}
+        {panelActivity === "Surf" && (
+          <SurfFilterDrawer
+            isOpen={filterOpen}
+            onClose={() => setFilterOpen(false)}
+            appliedFilters={panelFilters as SurfFilterState}
+            onApply={f => applyPanel("Surf", f)}
+          />
+        )}
+        {panelActivity === "Escalada" && (
+          <ClimbingFilterDrawer
+            isOpen={filterOpen}
+            onClose={() => setFilterOpen(false)}
+            appliedFilters={panelFilters as ClimbingFilterState}
+            onApply={f => applyPanel("Escalada", f)}
+          />
+        )}
+        {panelActivity === "Camping" && (
+          <CampingFilterDrawer
+            isOpen={filterOpen}
+            onClose={() => setFilterOpen(false)}
+            appliedFilters={panelFilters as CampingFilterState}
+            onApply={f => applyPanel("Camping", f)}
+          />
+        )}
+        {panelActivity === "Glamping" && (
+          <GlampingFilterDrawer
+            isOpen={filterOpen}
+            onClose={() => setFilterOpen(false)}
+            appliedFilters={panelFilters as GlampingFilterState}
+            onApply={f => applyPanel("Glamping", f)}
+          />
+        )}
+        {panelActivity === "Motorhome" && (
+          <MotorhomeFilterDrawer
+            isOpen={filterOpen}
+            onClose={() => setFilterOpen(false)}
+            appliedFilters={panelFilters as MotorhomeFilterState}
+            onApply={f => applyPanel("Motorhome", f)}
+          />
+        )}
+      </FilterCountContext.Provider>
     </div>
   )
 }

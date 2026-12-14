@@ -116,3 +116,27 @@ def test_ordenar_por_puntaje_pone_primero_las_mejor_resenadas(client, db, make_s
     seed(db, make_spot)
     names = [s["name"] for s in client.get("/spots", params={"activity": "Trekking", "sort": "rating"}).json()]
     assert names == ["Trek 3", "Trek 2", "Trek 1", "Trek 0"]
+
+
+def test_servicios_de_trekking_tambien_por_las_comodidades_del_lugar(client, db, make_spot):
+    """Un camping con senderos no tiene trekking_detail: sus servicios están
+    en las comodidades. Antes "Estacionamiento" lo dejaba afuera."""
+    seed(db, make_spot)
+    names = {"Estacionamiento": 3, "Agua potable": 4, "Baños": 5, "Zona para fogón": 6}
+    db.add_all([Amenity(id=i, name=n) for n, i in names.items()])
+    camp = make_spot(name="Camping con senderos", slug="camping-con-senderos", category="Trekking")
+    db.add(SpotCategory(spot_id=camp.id, category_id=camp.category_id, is_primary=True))
+    db.add_all([SpotAmenity(spot_id=camp.id, amenity_id=i) for i in (3, 4, 6)])
+    db.commit()
+
+    def found(**params):
+        r = client.get("/spots", params={"activity": "Trekking", "limit": 50, **params})
+        return sorted(s["name"] for s in r.json())
+
+    assert found(parking="true") == ["Camping con senderos", "Trek 0", "Trek 3"]
+    assert found(parking="true", potable_water="true") == ["Camping con senderos"]
+    assert found(camping_amenity="true") == ["Camping con senderos", "Trek 3"]
+    # Baños no lo tiene cargado.
+    assert found(bathrooms="true") == ["Trek 0", "Trek 1"]
+    # "Sin estacionamiento" sigue siendo lo que dice el detalle de trekking.
+    assert found(parking="false") == ["Trek 1"]

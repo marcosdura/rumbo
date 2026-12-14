@@ -84,7 +84,7 @@ export const AMENITY_ICONS: Record<string, string> = {
   "Cocina compartida":"🍳","Comedor":"🍽️","Heladera":"🧊",
   "Leña disponible":"🪵","Sombra":"🌳","Mesas y bancos":"🪑",
   "Parcelas delimitadas":"⛺","Acceso a río/lago/mar":"🌊","Playa":"🏖️",
-  "Cancha de fútbol":"⚽","Cancha de Voley":"🏐","Piscina":"🏊",
+  "Cancha de fútbol":"⚽","Cancha de Voley":"🏐","Cancha de vóley":"🏐","Piscina":"🏊",
   "Alquiler de bicis":"🚴","Kayak":"🛶","Pesca":"🎣","WiFi":"🛜",
   "Acepta mascotas":"🐶","Proveeduría/kiosco":"🛒","Cafetería":"☕",
   "Restaurante/bar":"🍺","Estacionamiento":"🚗","Seguridad":"🔒",

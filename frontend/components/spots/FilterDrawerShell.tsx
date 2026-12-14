@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from "react"
+import { createContext, useContext, useEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from "react"
 import { useModalA11y } from "@/lib/useModalA11y"
 
 // Los 5 drawers de filtro (Trekking/Kayak/Surf/Climbing/Camping) eran el
@@ -11,6 +11,19 @@ import { useModalA11y } from "@/lib/useModalA11y"
 // componente — eso no es genéricamente unificable hoy sin antes normalizar
 // los 5 lib/*-filters.ts (formas distintas, toggles booleanos hardcodeados
 // fuera de la config), así que queda igual, pasado acá como children.
+// Cuántos lugares quedarían con unos filtros (sin aplicarlos todavía): lo da
+// la búsqueda (SearchPageContent), que sabe armar el pedido. Con él, el botón
+// dice "Ver 3 lugares" en vez de "Aplicar filtros", y no se termina en una
+// búsqueda vacía sin saberlo.
+export type CountResults = (filters: unknown, signal: AbortSignal) => Promise<number>
+export const FilterCountContext = createContext<CountResults | null>(null)
+
+export function applyLabel(count: number | null): string {
+  if (count === null) return "Aplicar filtros"
+  if (count === 0) return "Ningún lugar coincide"
+  return count === 1 ? "Ver 1 lugar" : `Ver ${count} lugares`
+}
+
 type Props<T> = {
   isOpen: boolean
   onClose: () => void
@@ -24,34 +37,68 @@ type Props<T> = {
 export default function FilterDrawerShell<T>({
   isOpen, onClose, appliedFilters, onApply, emptyFilters, width = 480, children,
 }: Props<T>) {
-  const [pending, setPending]         = useState<T>(appliedFilters)
-  const [visible, setVisible]         = useState(false)
+  // Lo que se va tocando antes de "Aplicar"; null: lo aplicado. Se descarta
+  // al terminar de cerrarse, así que al abrir de nuevo arranca con lo aplicado.
+  const [draft, setDraft]             = useState<T | null>(null)
+  // Cerrándose: sigue en pantalla lo que dura la animación de salida.
+  const [leaving, setLeaving]         = useState(false)
   const [animatingIn, setAnimatingIn] = useState(false)
-  const panelRef = useModalA11y(isOpen, onClose)
 
-  // Al abrirse arranca con los filtros aplicados; al cerrarse, la animación
-  // de salida. Se ajusta durante el render (no con setState en un efecto).
-  const [wasOpen, setWasOpen] = useState(false)
+  // Si se ve o no sale de isOpen, sin estado propio de por medio. Antes se
+  // copiaba a un estado durante el render ("visible") y, al llegar al
+  // buscador navegando (desde la home o /lugares), React descartaba esa
+  // copia: tocabas "Filtros" y el panel se montaba y desaparecía en el mismo
+  // cuadro. Los filtros de todas las actividades parecían no andar.
+  const pending = draft ?? appliedFilters
+  const setPending: Dispatch<SetStateAction<T>> = next =>
+    setDraft(d => (typeof next === "function" ? (next as (prev: T) => T)(d ?? appliedFilters) : next))
+
+  // Lo de alrededor de abrir y cerrar (la animación de salida, arrancar con
+  // lo aplicado) sí se ajusta durante el render: si React lo descartara, lo
+  // peor es que no haya animación, no que el panel no se vea.
+  const [wasOpen, setWasOpen] = useState(isOpen)
   if (isOpen !== wasOpen) {
     setWasOpen(isOpen)
     if (isOpen) {
-      setPending(appliedFilters)
-      setVisible(true)
+      setDraft(null)
     } else {
       setAnimatingIn(false)
+      setLeaving(true)
     }
   }
 
+  const panelRef = useModalA11y(isOpen, onClose)
+
   useEffect(() => {
-    if (isOpen) {
-      const frame = requestAnimationFrame(() => setAnimatingIn(true))
-      return () => cancelAnimationFrame(frame)
-    }
-    const timer = setTimeout(() => setVisible(false), 300)
-    return () => clearTimeout(timer)
+    if (!isOpen) return
+    const frame = requestAnimationFrame(() => setAnimatingIn(true))
+    return () => cancelAnimationFrame(frame)
   }, [isOpen])
 
-  if (!visible) return null
+  useEffect(() => {
+    if (!leaving) return
+    const timer = setTimeout(() => { setLeaving(false); setDraft(null) }, 300)
+    return () => clearTimeout(timer)
+  }, [leaving])
+
+  // Contar lo elegido, un poco después de cada cambio (no por cada toque).
+  const countResults = useContext(FilterCountContext)
+  const pendingKey = JSON.stringify(pending)
+  const [counted, setCounted] = useState<{ key: string; count: number } | null>(null)
+  useEffect(() => {
+    if (!isOpen || !countResults) return
+    const controller = new AbortController()
+    const timer = setTimeout(() => {
+      countResults(JSON.parse(pendingKey), controller.signal)
+        .then(count => setCounted({ key: pendingKey, count }))
+        // Si falla, el botón dice "Aplicar filtros", como siempre.
+        .catch(() => {})
+    }, 250)
+    return () => { clearTimeout(timer); controller.abort() }
+  }, [isOpen, pendingKey, countResults])
+  const count = counted?.key === pendingKey ? counted.count : null
+
+  if (!isOpen && !leaving) return null
 
   const handleApply = () => {
     onApply(pending)
@@ -322,7 +369,7 @@ export default function FilterDrawerShell<T>({
             Limpiar todo
           </button>
           <button className="fd-btn-apply" onClick={handleApply}>
-            Aplicar filtros
+            {applyLabel(count)}
           </button>
         </div>
       </div>
