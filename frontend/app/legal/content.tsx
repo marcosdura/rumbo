@@ -200,7 +200,7 @@ export const SECTIONS = [
         </p>
         <ul className="legal-list">
           <li><strong>Un dato de un lugar está mal:</strong> usá &quot;Reportar&quot; en la página del lugar, así llega directo a revisión.</li>
-          <li><strong>Sos responsable de un lugar que sumó un visitante:</strong> en su página, tocá &quot;¿Sos el responsable o dueño? Reclamalo&quot;. Para cualquier otro caso, escribinos.</li>
+          <li><strong>Sos responsable de un lugar que sumó un visitante o el equipo de Rumbo:</strong> en su página, tocá &quot;¿Sos el responsable o dueño? Reclamalo&quot;. Para cualquier otro caso, escribinos.</li>
           <li>
             <strong>Instagram:</strong>{" "}
             <a href="https://www.instagram.com/rumbo.app/" target="_blank" rel="noopener noreferrer" className="legal-link">@rumbo.app</a>

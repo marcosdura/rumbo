@@ -1,8 +1,8 @@
-"""Reclamar un lugar sugerido por un visitante.
+"""Reclamar un lugar sin dueño.
 
-Un lugar que cargó un visitante (spots.suggested_by_visitor), una vez
-aprobado lo maneja el admin y su página avisa que la información está a
-confirmar. Su responsable o dueño puede reclamarlo: el pedido va a revisión
+Un lugar que cargó o importó el admin, o que sugirió un visitante
+(spots.suggested_by_visitor) y ya se aprobó, lo maneja el admin y su página
+avisa que la información puede estar mal. Las playas y lagunas no se reclaman. Su responsable o dueño puede reclamarlo: el pedido va a revisión
 y, si el admin lo aprueba, el lugar pasa a ser suyo (lo administra desde su
 perfil) y deja de figurar como sugerido. Se le avisa en la app en los dos
 casos.
@@ -14,11 +14,14 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from models import SpotClaim, SpotDB
+from ownership import has_owner, is_public_venue
 from notifications import notify, notify_admin, spot_link
 
 
 def claimable(spot: SpotDB) -> bool:
-    return bool(spot.is_approved and spot.suggested_by_visitor and spot.owner_deleted_at is None)
+    if not spot.is_approved or spot.owner_deleted_at is not None:
+        return False
+    return bool(spot.suggested_by_visitor) or not (has_owner(spot) or is_public_venue(spot))
 
 
 def get_claimable_spot(db: Session, spot_id: int) -> SpotDB:

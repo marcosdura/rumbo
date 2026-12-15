@@ -49,6 +49,21 @@ def test_un_lugar_comun_no_se_puede_reclamar(client, make_spot):
     assert claim(client, spot.id).status_code == 400
 
 
+def test_un_lugar_del_admin_se_puede_reclamar(client, db, make_spot):
+    spot = make_spot(name="Camping importado", owner=ADMIN)
+    r = claim(client, spot.id)
+    assert r.status_code == 201
+    assert client.post(f"/admin/claims/{r.json()['id']}/approve", headers=as_user(ADMIN)).status_code == 200
+    db.expire_all()
+    assert db.get(SpotDB, spot.id).owner_email == CLAIMER
+    # Ya tiene dueño: nadie más lo reclama.
+    assert claim(client, spot.id, user=OTHER).status_code == 400
+
+
+def test_una_playa_no_se_reclama(client, make_spot):
+    assert claim(client, make_spot(name="Playa", owner=ADMIN, category="Surf").id).status_code == 400
+
+
 def test_aprobarlo_le_da_el_lugar_y_le_avisa(client, db, suggested):
     claim_id = claim(client, suggested.id).json()["id"]
     claim(client, suggested.id, user=OTHER)

@@ -1,9 +1,9 @@
 "use client"
 
-// En la página de un lugar que sugirió un visitante (no su responsable):
-// avisa que la información está a confirmar y le ofrece al responsable o
-// dueño reclamarlo (backend/claims.py). Hace falta sesión; el pedido pasa
-// a revisión y se le avisa en la app cuando se resuelve.
+// En la página de un lugar sin dueño (lo cargó el admin o lo sugirió un
+// visitante): avisa que la información puede estar mal y le ofrece al
+// responsable o dueño reclamarlo (backend/claims.py). Hace falta sesión; el
+// pedido pasa a revisión y se le avisa en la app cuando se resuelve.
 import { useEffect, useState } from "react"
 import { useSession } from "next-auth/react"
 import ConfirmModal from "@/components/ui/ConfirmModal"
@@ -21,7 +21,13 @@ const linkButton = {
   fontSize: 13, fontWeight: 600, color: "#7a5418", textDecoration: "underline",
 }
 
-export default function SuggestedNotice({ spotId }: { spotId: number }) {
+export default function OwnerlessNotice({ spotId, suggested = false, claimable = true }: {
+  spotId: number
+  // Lo sugirió un visitante.
+  suggested?: boolean
+  // No en playas y lagunas (no son de nadie), ni para el admin.
+  claimable?: boolean
+}) {
   const { data: session } = useSession()
   const token = session?.id_token
   const [showAuth, setShowAuth] = useState(false)
@@ -33,11 +39,11 @@ export default function SuggestedNotice({ spotId }: { spotId: number }) {
   const [pending, setPending] = useState(false)
 
   useEffect(() => {
-    if (!token) return
+    if (!token || !claimable) return
     api.get<{ pending: boolean }>(`/spots/${spotId}/claims/mine`, { token })
       .then(({ data }) => setPending(data.pending))
       .catch(() => {})
-  }, [spotId, token])
+  }, [spotId, token, claimable])
 
   function start() {
     if (!token) { setShowAuth(true); return }
@@ -63,13 +69,15 @@ export default function SuggestedNotice({ spotId }: { spotId: number }) {
   return (
     <div role="note" style={banner}>
       <span style={{ flex: 1, minWidth: 220 }}>
-        🎒 Este lugar lo sugirió un visitante, no su responsable: la información está a confirmar.
+        {suggested
+          ? "🎒 Este lugar lo sugirió un visitante, no su responsable: la información está a confirmar."
+          : "⚠️ Este lugar no lo administra su dueño o responsable: la información puede tener errores o estar desactualizada. Confirmala antes de ir."}
       </span>
-      {pending ? (
+      {claimable && (pending ? (
         <span role="status" style={{ fontWeight: 600 }}>⏳ Tu pedido para hacerte cargo está en revisión.</span>
       ) : (
         <button type="button" style={linkButton} onClick={start}>¿Sos el responsable o dueño? Reclamalo</button>
-      )}
+      ))}
 
       <ConfirmModal
         open={open}

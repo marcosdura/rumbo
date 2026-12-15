@@ -16,7 +16,7 @@ vi.mock("@/lib/api", () => ({
   },
 }))
 
-const { default: SuggestedNotice } = await import("./SuggestedNotice")
+const { default: OwnerlessNotice } = await import("./OwnerlessNotice")
 
 afterEach(() => {
   session = { id_token: "t" }
@@ -27,22 +27,36 @@ afterEach(() => {
 const flush = () => act(() => Promise.resolve())
 const CLAIM = "¿Sos el responsable o dueño? Reclamalo"
 
-describe("SuggestedNotice", () => {
+describe("OwnerlessNotice", () => {
   it("avisa que la información está a confirmar", async () => {
-    render(<SuggestedNotice spotId={7} />)
+    render(<OwnerlessNotice spotId={7} suggested />)
     await flush()
     expect(screen.getByText(/la información está a confirmar/)).toBeTruthy()
   })
 
+  it("en un lugar del admin también se puede reclamar", async () => {
+    render(<OwnerlessNotice spotId={7} />)
+    await flush()
+    expect(screen.getByText(/no lo administra su dueño/)).toBeTruthy()
+    expect(screen.getByRole("button", { name: CLAIM })).toBeTruthy()
+  })
+
+  it("si no se puede reclamar (playas), solo avisa", async () => {
+    render(<OwnerlessNotice spotId={7} claimable={false} />)
+    await flush()
+    expect(screen.getByText(/no lo administra su dueño/)).toBeTruthy()
+    expect(screen.queryByRole("button")).toBeNull()
+  })
+
   it("sin sesión, reclamar pide iniciarla", async () => {
     session = null
-    render(<SuggestedNotice spotId={7} />)
+    render(<OwnerlessNotice spotId={7} suggested />)
     fireEvent.click(screen.getByRole("button", { name: CLAIM }))
     expect(screen.getByText("modal de login")).toBeTruthy()
   })
 
   it("el modal explica que pasa a revisión y que se avisa en la app; al enviar queda en revisión", async () => {
-    render(<SuggestedNotice spotId={7} />)
+    render(<OwnerlessNotice spotId={7} suggested />)
     await flush()
     fireEvent.click(screen.getByRole("button", { name: CLAIM }))
     expect(screen.getByText(/Tu pedido pasa a revisión/)).toBeTruthy()
@@ -57,7 +71,7 @@ describe("SuggestedNotice", () => {
 
   it("si ya lo había pedido, muestra que está en revisión", async () => {
     pending = true
-    render(<SuggestedNotice spotId={7} />)
+    render(<OwnerlessNotice spotId={7} suggested />)
     await flush()
     expect(screen.getByText("⏳ Tu pedido para hacerte cargo está en revisión.")).toBeTruthy()
   })

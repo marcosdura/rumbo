@@ -31,8 +31,7 @@ import ExtraCategories from "@/components/ui/ExtraCategories"
 import { AddButton, EmptySection, OwnerBar, PendingNotice } from "@/components/spot-detail/AddToSpot"
 import { addToSpotUrl } from "@/components/agregar-lugar/prefill"
 import ReportButton from "@/components/ui/ReportButton"
-import SuggestedNotice from "@/components/spot-detail/SuggestedNotice"
-import UnmanagedNotice from "@/components/spot-detail/UnmanagedNotice"
+import OwnerlessNotice from "@/components/spot-detail/OwnerlessNotice"
 import { cameFromRumbo, lastUpdatedLabel, offSeasonNotice } from "@/lib/spotDetail"
 import { activityHref, departmentHref } from "@/lib/places"
 import NearbySpots from "@/components/spot-detail/NearbySpots"
@@ -58,7 +57,7 @@ export type SpotPageData = DetailSpot & {
   lng?: number | null
   is_approved?: boolean
   // Sin dueño: cualquiera con cuenta le suma fotos (CommunityPhotos) y se
-  // avisa que nadie del lugar mantiene los datos (UnmanagedNotice).
+  // avisa que nadie del lugar mantiene los datos (OwnerlessNotice).
   open_to_photos?: boolean
   is_public?: boolean | null
   suggested_by_visitor?: boolean
@@ -261,7 +260,9 @@ function SpotDetail({ spot, preview = false }: { spot: SpotPageData; preview?: b
               </div>
             </div>
 
-            {spot.suggested_by_visitor ? <SuggestedNotice spotId={spot.id} /> : openToPhotos && <UnmanagedNotice />}
+            {(spot.suggested_by_visitor || openToPhotos) && (
+              <OwnerlessNotice spotId={spot.id} suggested={spot.suggested_by_visitor} claimable={spot.suggested_by_visitor || (!isVenue && !viewer.is_owner)} />
+            )}
             {viewer.is_owner && <OwnerBar spotId={spot.id} />}
             <PendingNotice pending={viewer.pending} />
 
