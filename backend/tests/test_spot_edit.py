@@ -1,7 +1,7 @@
 """PATCH /admin/spots/{id}: qué se aplica ya, qué va a revisión y qué se
 rechaza antes de escribir nada (spot_changes.py)."""
 from conftest import ADMIN, OTHER, OWNER, as_user, new_photo_id
-from models import SpotChangeRequest, SpotDB, SpotImage
+from models import Category, SpotCategory, SpotChangeRequest, SpotDB, SpotImage
 
 
 def patch(client, spot_id, body, user=OWNER, dry_run=False):
@@ -222,3 +222,41 @@ def test_admin_si_puede_en_spot_aprobado(client, make_spot):
     spot = make_spot()
     r = client.post(f"/images/spots/{spot.id}", params={"cloudinary_public_id": new_photo_id(spot.id, 1)}, headers=as_user(ADMIN))
     assert r.status_code == 200
+
+
+# -------- Categoría y actividades (solo el admin) --------
+
+def _activities(client, spot_id):
+    mine = client.get("/spots/mine", headers=as_user(ADMIN)).json()
+    s = next(s for s in mine if s["id"] == spot_id)
+    return s["category"]["name"], s["activities"]
+
+
+def test_admin_cambia_categoria_y_actividades(client, db, make_spot):
+    for name in ("Glamping", "Trekking"):
+        db.add(Category(name=name))
+    db.commit()
+    spot = make_spot(owner=ADMIN, approved=False)
+    r = patch(client, spot.id, {"category": "Glamping", "activities": ["Camping", "Trekking"]}, user=ADMIN)
+    assert (r.status_code, r.json()["applied"]) == (200, ["categories"])
+    assert _activities(client, spot.id) == ("Glamping", ["Camping", "Glamping", "Trekking"])
+    rows = db.query(SpotCategory).filter_by(spot_id=spot.id).all()
+    assert [r.category.name for r in rows if r.is_primary] == ["Glamping"]
+    # Igual que estaba: no hay nada que aplicar.
+    r = patch(client, spot.id, {"category": "Glamping", "activities": ["Trekking", "Camping"]}, user=ADMIN)
+    assert r.json()["applied"] == []
+    patch(client, spot.id, {"category": "Camping", "activities": []}, user=ADMIN)
+    assert _activities(client, spot.id) == ("Camping", ["Camping"])
+
+
+def test_categoria_desconocida(client, make_spot):
+    spot = make_spot(owner=ADMIN)
+    assert patch(client, spot.id, {"category": "Parapente"}, user=ADMIN).status_code == 422
+
+
+def test_el_duenio_no_cambia_la_categoria(client, db, make_spot):
+    db.add(Category(name="Trekking"))
+    db.commit()
+    spot = make_spot(approved=False)
+    assert patch(client, spot.id, {"category": "Trekking"}).json()["applied"] == []
+    assert reload(db, spot.id).category.name == "Camping"

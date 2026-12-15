@@ -18,6 +18,7 @@ import ReviewsTab from "./ReviewsTab"
 import ContentTab from "./ContentTab"
 import ChangeRequestBanner from "./ChangeRequestBanner"
 import RejectionBanner from "./RejectionBanner"
+import PublishBanner from "./PublishBanner"
 import ErrorReportsBanner from "./ErrorReportsBanner"
 import { DashboardHeader, OwnerStats } from "./DashboardHeader"
 import { useSpotForm } from "./useSpotForm"
@@ -62,6 +63,8 @@ export default function SpotDashboardPage() {
   const [dismissing, setDismissing] = useState(false)
   const [resubmitting, setResubmitting] = useState(false)
   const [resubmitError, setResubmitError] = useState<string | null>(null)
+  const [publishing, setPublishing] = useState(false)
+  const [publishError, setPublishError] = useState<string | null>(null)
 
 
   // Un id que no es un número (/dashboard/spots/abc) no es ningún lugar:
@@ -227,6 +230,20 @@ export default function SpotDashboardPage() {
     }
   }
 
+  // El admin publica un lugar suyo desde acá y vuelve a la lista de nuevos.
+  async function handlePublish() {
+    if (!spot) return
+    setPublishing(true)
+    setPublishError(null)
+    try {
+      await api.patch(`/admin/spots/${spot.id}/approve`, undefined, { token, params: { approved: true } })
+      router.push("/admin?tab=nuevos")
+    } catch (e) {
+      setPublishError(errorMessage(e, "No se pudo publicar. Intentá de nuevo."))
+      setPublishing(false)
+    }
+  }
+
   async function handleDismissRequest() {
     if (!spot) return
     setDismissing(true)
@@ -291,6 +308,10 @@ export default function SpotDashboardPage() {
       <main id="contenido" className="form-hover" style={{ maxWidth: 720, margin: "0 auto", padding: "32px 24px 60px" }}>
 
         <DashboardHeader spot={spot} />
+
+        {spot.can_admin && !spot.is_approved && (
+          <PublishBanner dirty={dirty} publishing={publishing} error={publishError} onPublish={handlePublish} />
+        )}
 
         {!spot.is_approved && spot.rejected_at && spot.rejection_reason && (
           <RejectionBanner

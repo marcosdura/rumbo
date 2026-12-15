@@ -140,6 +140,9 @@ class SpotEditRequest(SpotFields):
     lng: Lng | None = None
     is_public: Optional[bool] = None
     public_transport: Optional[PublicTransport] = None
+    # Solo el admin: la categoría principal y las demás actividades (nombres).
+    category: str | None = Field(default=None, max_length=50)
+    activities: list[str] | None = Field(default=None, max_length=20)
     # Fotos ya subidas a Cloudinary que el dueño quiere sumar.
     photos_added: list[str] = Field(default_factory=list, max_length=10)
     # Información práctica; None = "no sé". Se aplica al instante.

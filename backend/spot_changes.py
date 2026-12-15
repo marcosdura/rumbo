@@ -26,7 +26,7 @@ from sqlalchemy import func
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from models import SpotDB, SpotImage, SpotChangeRequest
+from models import Category, SpotCategory, SpotDB, SpotImage, SpotChangeRequest
 from notifications import notify, notify_admin
 
 SENSITIVE_FIELDS = ["name", "description"]
@@ -36,6 +36,8 @@ LOCATION = "location"
 INSTANT_FIELDS = ["email", "whatsapp", "instagram", "price", "season_start", "season_end", "is_public", "public_transport",
                   "pets_allowed", "reservation_required", "cell_signal"]
 ADMIN_ONLY_FIELDS = ["department", "lat", "lng"]
+# Categoría principal y demás actividades, juntas (también solo el admin).
+CATEGORIES = "categories"
 
 MAX_PHOTOS = 10
 
@@ -133,6 +135,37 @@ def _plan_location(spot: SpotDB, data: dict):
     return [lat, lng]
 
 
+def _plan_categories(db: Session, spot: SpotDB, data: dict):
+    """(principal, [las demás]) si el admin las cambia; None si quedan igual."""
+    if data.get("category") is None and data.get("activities") is None:
+        return None
+    by_name = {c.name: c for c in db.query(Category).all()}
+    current = {sc.category.name for sc in spot.spot_categories if sc.category} | ({spot.category.name} if spot.category else set())
+    main = data.get("category") or (spot.category.name if spot.category else None)
+    extras = data["activities"] if data.get("activities") is not None else current
+    unknown = [n for n in [main, *extras] if n not in by_name]
+    if unknown:
+        raise HTTPException(status_code=422, detail=f"«{unknown[0]}» no es una categoría." if unknown[0] else "Falta la categoría.")
+    names = {main, *extras}
+    if spot.category and main == spot.category.name and names == current:
+        return None
+    return by_name[main], [by_name[n] for n in sorted(names - {main})]
+
+
+def _set_categories(spot: SpotDB, main: Category, extras: list[Category]):
+    """La principal va en spots.category_id y en spot_categories (is_primary)."""
+    wanted = {main.id, *(c.id for c in extras)}
+    for row in list(spot.spot_categories):
+        if row.category_id in wanted:
+            row.is_primary = row.category_id == main.id
+            wanted.discard(row.category_id)
+        else:
+            spot.spot_categories.remove(row)
+    for category_id in sorted(wanted):
+        spot.spot_categories.append(SpotCategory(category_id=category_id, is_primary=category_id == main.id))
+    spot.category = main
+
+
 def plan_spot_edit(db: Session, spot: SpotDB, data: dict, admin: bool) -> dict:
     """Decide qué pasa con cada campo, sin escribir nada. Lo usa el PATCH
     real y también el dry_run del frontend, que arma con esto el aviso
@@ -181,6 +214,11 @@ def plan_spot_edit(db: Session, spot: SpotDB, data: dict, admin: bool) -> dict:
             else:
                 apply["lat"], apply["lng"] = location
 
+    if admin:
+        categories = _plan_categories(db, spot, data)
+        if categories is not None:
+            apply[CATEGORIES] = categories
+
     if photos:
         assert_photo_limit(db, spot.id, len(photos))
 
@@ -197,6 +235,9 @@ def execute_spot_edit(db: Session, spot: SpotDB, plan: dict, requested_by: str):
     """Escribe lo que plan_spot_edit decidió. Devuelve el pedido creado (o
     None si no hizo falta ninguno)."""
     for field, value in plan["apply"].items():
+        if field == CATEGORIES:
+            _set_categories(spot, *value)
+            continue
         setattr(spot, field, value)
     if plan["photos_direct"]:
         attach_photos(db, spot, plan["photos_direct"])

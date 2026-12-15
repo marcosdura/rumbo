@@ -4,6 +4,8 @@ import { s, MONTHS } from "./styles"
 import TriStateToggle from "@/components/agregar-lugar/ui/TriStateToggle"
 import { PRACTICAL_FIELDS, type PracticalKey } from "@/lib/practicalInfo"
 import type { PriceMode } from "./changes"
+import type { AdminFields } from "./useSpotForm"
+import { CATEGORIES, DEPARTMENTS } from "@/components/agregar-lugar/constants"
 import dynamic from "next/dynamic"
 
 // El mismo mapa (con "pegar link de Google Maps") que agregar lugar.
@@ -23,6 +25,8 @@ interface Props {
   editPublicTransport: string | null; setEditPublicTransport: (updater: (prev: string | null) => string | null) => void
   // Mascotas, reserva y señal: se aplican al instante.
   editPractical: Record<PracticalKey, boolean | null>; setEditPractical: (key: PracticalKey, v: boolean | null) => void
+  // Departamento y categorías: solo si quien edita es el admin.
+  editAdmin?: AdminFields | null; setEditAdmin?: (change: Partial<AdminFields>) => void
   // Con un pedido de cambio pendiente, nombre y descripción quedan bloqueados
   // y muestran el valor que está en revisión.
   lockSensitive: boolean
@@ -53,7 +57,7 @@ export default function InfoTab({
   editPrice, setEditPrice, editSeasonType, setEditSeasonType, editSeasonStart, setEditSeasonStart,
   editSeasonEnd, setEditSeasonEnd, editIsPublic, setEditIsPublic, editPublicTransport, setEditPublicTransport,
   editPractical, setEditPractical, lockSensitive, pendingName, pendingDescription, sensitiveReviewed, priceMode,
-  location, newLocation, setNewLocation, pendingLocation,
+  location, newLocation, setNewLocation, pendingLocation, editAdmin, setEditAdmin,
 }: Props) {
   const shown = newLocation ?? pendingLocation ?? location
   const lockedInput = lockSensitive ? { opacity: 0.6, cursor: "not-allowed" } : {}
@@ -61,7 +65,7 @@ export default function InfoTab({
     <div style={{ ...s.card, padding: 24 }}>
       <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
 
-        {sensitiveReviewed && !lockSensitive && (
+        {sensitiveReviewed && !lockSensitive && !editAdmin && (
           <p style={{ fontSize: 12, color: "var(--muted-strong)", margin: 0, lineHeight: 1.5 }}>
             Los cambios de nombre, descripción y fotos nuevas pasan por revisión antes de publicarse. El resto se actualiza al instante.
           </p>
@@ -78,6 +82,40 @@ export default function InfoTab({
           <textarea id="info-descripcion" value={editDescription} onChange={e => setEditDescription(e.target.value)} disabled={lockSensitive} rows={5} style={{ ...s.input, resize: "vertical", ...lockedInput }} />
           {pendingDescription !== undefined && <PendingHint value={pendingDescription} />}
         </div>
+
+        {editAdmin && setEditAdmin && (
+          <div style={{ borderTop: "1px solid #ede9e1", paddingTop: 16, display: "flex", flexDirection: "column", gap: 12 }}>
+            <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
+              <div>
+                <label htmlFor="info-departamento" style={s.label}>Departamento</label>
+                <select id="info-departamento" value={editAdmin.department} onChange={e => setEditAdmin({ department: e.target.value })} style={s.input}>
+                  {DEPARTMENTS.map(d => <option key={d} value={d}>{d}</option>)}
+                </select>
+              </div>
+              <div>
+                <label htmlFor="info-categoria" style={s.label}>Categoría principal</label>
+                <select id="info-categoria" value={editAdmin.category} style={s.input}
+                  onChange={e => setEditAdmin({ category: e.target.value, activities: editAdmin.activities.filter(a => a !== e.target.value) })}>
+                  {CATEGORIES.map(c => <option key={c.name} value={c.name}>{c.label}</option>)}
+                </select>
+              </div>
+            </div>
+            <div role="group" aria-labelledby="info-actividades">
+              <p id="info-actividades" style={s.label}>Otras actividades del lugar</p>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {CATEGORIES.filter(c => c.name !== editAdmin.category).map(c => {
+                  const on = editAdmin.activities.includes(c.name)
+                  return (
+                    <button key={c.name} type="button" aria-pressed={on} style={s.pill(on)}
+                      onClick={() => setEditAdmin({ activities: on ? editAdmin.activities.filter(a => a !== c.name) : [...editAdmin.activities, c.name] })}>
+                      {c.emoji} {c.label}
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* Separador */}
         <div style={{ borderTop: "1px solid #ede9e1", paddingTop: 16 }}>
@@ -159,7 +197,7 @@ export default function InfoTab({
         <div style={{ borderTop: "1px solid #ede9e1", paddingTop: 16 }}>
           <p style={{ fontSize: 11, fontWeight: 600, letterSpacing: "0.08em", textTransform: "uppercase", color: "var(--primary)", margin: "0 0 6px" }}>Ubicación</p>
           <p style={{ fontSize: 12, color: "var(--muted-strong)", margin: "0 0 10px", lineHeight: 1.5 }}>
-            {sensitiveReviewed
+            {sensitiveReviewed && !editAdmin
               ? "Si el pin quedó mal, marcalo en el mapa (o pegá un link de Google Maps). El cambio pasa por revisión."
               : "Marcá el lugar en el mapa o pegá un link de Google Maps."}
           </p>

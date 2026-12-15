@@ -78,3 +78,14 @@ describe("SpotsTab", () => {
     expect(publicado.getAttribute("href")).toBe("/spots/publicado")
   })
 })
+
+it("los del admin se editan enteros, en su pantalla; los demás, en el modal", () => {
+  render(<SpotsTab {...({
+    displayed: [spot({ owner_email: "admin@rumbo.uy" }), spot({ id: 2, name: "Otro" })], pending: 2, rejected: 0, filter: "pending",
+    setFilter: vi.fn(), searchSpots: "", setSearchSpots: vi.fn(), sortBy: "date_desc", setSortBy: vi.fn(),
+    loadError: null, loading: false, actionLoading: null, onApprove: vi.fn(), onRejectRequest: vi.fn(), onEdit: vi.fn(),
+    onDeleteRequest: vi.fn(), onApproveAllRequest: vi.fn(), adminEmail: "admin@rumbo.uy",
+  } as ComponentProps<typeof SpotsTab>)} />)
+  expect(screen.getAllByRole("link", { name: /Editar todo/ }).map(a => a.getAttribute("href"))).toEqual(["/dashboard/spots/1"])
+  expect(screen.getAllByRole("button", { name: /Editar y fotos/ })).toHaveLength(1)
+})

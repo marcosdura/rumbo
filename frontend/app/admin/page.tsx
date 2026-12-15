@@ -265,6 +265,7 @@ export default function AdminPage() {
             onDeleteRequest={actions.requestDelete}
             onApproveAllRequest={actions.setApproveAll}
             onDeleteAllRequest={actions.setDeleteAll}
+            adminEmail={session?.user?.email}
           />
         )}
 

@@ -40,6 +40,8 @@ export type Spot = {
   is_approved: boolean; category: { name: string } | null
   images: SpotImage[]; average_rating: number | null; review_count: number
   change_request: ChangeRequest | null
+  // El admin en un lugar suyo: edita también departamento y categorías, y lo publica.
+  can_admin?: boolean
   // Actividades del spot (categoría principal + secundarias).
   activities?: string[]
   // El admin lo rechazó o lo despublicó, con este motivo; el dueño corrige y

@@ -152,6 +152,8 @@ def get_my_spots(db: Session = Depends(get_db), user: dict = Depends(get_current
             "is_approved": s.is_approved,
             "rejection_reason": s.rejection_reason,
             "rejected_at": s.rejected_at.isoformat() if s.rejected_at else None,
+            # El admin, en los suyos: también departamento y categorías, y publicarlo.
+            "can_admin": is_admin(user),
             "created_at": s.created_at.isoformat(),
             "category": s.category,
             # Todas sus actividades (principal + secundarias): agregar-lugar

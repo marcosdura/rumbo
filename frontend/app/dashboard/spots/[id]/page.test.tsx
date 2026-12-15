@@ -147,3 +147,32 @@ describe("Panel del dueño", () => {
     expect(screen.getByText("⏳ En revisión")).toBeTruthy()
   })
 })
+
+describe("El admin en un lugar suyo sin publicar", () => {
+  const own = (extra: object = {}) => spot({ can_admin: true, is_approved: false, ...extra })
+
+  it("cambia departamento, categoría y actividades; sin guardar no publica", async () => {
+    mine = [own()]
+    await load()
+    fireEvent.change(screen.getByLabelText("Departamento"), { target: { value: "Salto" } })
+    fireEvent.change(screen.getByLabelText("Categoría principal"), { target: { value: "Glamping" } })
+    fireEvent.click(screen.getByRole("button", { name: /Trekking/ }))
+    expect((screen.getByRole("button", { name: "Publicar lugar" }) as HTMLButtonElement).disabled).toBe(true)
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Guardar cambios" })) })
+    expect(patches[0].body).toMatchObject({ department: "Salto", category: "Glamping", activities: ["Trekking"] })
+  })
+
+  it("lo publica y vuelve a Lugares nuevos", async () => {
+    mine = [own()]
+    await load()
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Publicar lugar" })) })
+    expect(pushed).toEqual(["/admin?tab=nuevos"])
+  })
+
+  it("al dueño no se le ofrece nada de eso", async () => {
+    mine = [spot({ is_approved: false })]
+    await load()
+    expect(screen.queryByRole("button", { name: "Publicar lugar" })).toBeNull()
+    expect(screen.queryByLabelText("Categoría principal")).toBeNull()
+  })
+})

@@ -7,6 +7,8 @@ import { MAX_PHOTOS } from "./styles"
 // (PATCH /admin/spots/{id}). season_start/season_end se muestran juntos.
 const FIELD_LABELS: Record<string, string> = {
   name: "nombre",
+  department: "departamento",
+  categories: "categoría y actividades",
   location: "ubicación",
   lat: "ubicación",
   lng: "ubicación",

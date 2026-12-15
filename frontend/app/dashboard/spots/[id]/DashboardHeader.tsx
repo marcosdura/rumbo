@@ -9,10 +9,12 @@ import type { Spot } from "./types"
 const linkButton = { padding: "8px 16px", borderRadius: 10, fontSize: 13, fontWeight: 600, border: "1px solid var(--border)", background: "#fff", color: "#3d3d3a", textDecoration: "none" } as const
 
 export function DashboardHeader({ spot }: { spot: Spot }) {
+  // El admin revisando uno suyo antes de publicarlo: vuelve a la lista.
+  const toReview = spot.can_admin && !spot.is_approved
   return (
     <div style={{ marginBottom: 24 }}>
-      <Link href="/profile" style={{ fontSize: 13, color: "var(--muted)", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4, marginBottom: 12 }}>
-        ← Volver al perfil
+      <Link href={toReview ? "/admin?tab=nuevos" : "/profile"} style={{ fontSize: 13, color: "var(--muted)", textDecoration: "none", display: "inline-flex", alignItems: "center", gap: 4, marginBottom: 12 }}>
+        {toReview ? "← Volver a Lugares nuevos" : "← Volver al perfil"}
       </Link>
       <div style={{ display: "flex", alignItems: "flex-start", justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
         <div>

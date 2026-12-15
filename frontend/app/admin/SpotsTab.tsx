@@ -37,6 +37,8 @@ interface Props {
   onRejectRequest: (spot: AdminSpot) => void
   onEdit: (spot: { id: number; name: string; description: string }) => void
   onDeleteRequest: (id: number) => void
+  // Los que cargó el admin se editan enteros, en la pantalla del dueño.
+  adminEmail?: string | null
 }
 
 // Mismas paletas que en el resto del panel.
@@ -49,7 +51,7 @@ const STATUS_PILL = {
 export default function SpotsTab({
   displayed, pending, rejected, filter, setFilter, searchSpots, setSearchSpots,
   sortBy, setSortBy, loadError, loading, actionLoading, onApprove, onRejectRequest, onEdit, onDeleteRequest,
-  onApproveAllRequest, onDeleteAllRequest, showFilters = true,
+  onApproveAllRequest, onDeleteAllRequest, showFilters = true, adminEmail,
 }: Props) {
   return (
     <div>
@@ -181,13 +183,18 @@ export default function SpotsTab({
                   >
                     🔗
                   </button>
-                  <button
+                  {adminEmail && spot.owner_email === adminEmail ? (
+                    <a href={`/dashboard/spots/${spot.id}`} className="action-btn-sm"
+                      style={{ background: "#fff", color: "#3d3d3a", border: "1px solid var(--border)", textDecoration: "none", display: "inline-flex", alignItems: "center" }}>
+                      ✏️ Editar todo
+                    </a>
+                  ) : <button
                     onClick={() => onEdit({ id: spot.id, name: spot.name, description: spot.description ?? "" })}
                     className="action-btn-sm"
                     style={{ background: "#fff", color: "#3d3d3a", border: "1px solid var(--border)" }}
                   >
                     ✏️ Editar y fotos
-                  </button>
+                  </button>}
                   <button onClick={() => onDeleteRequest(spot.id)} disabled={actionLoading === spot.id}
                     className="action-btn-sm" style={{ background: "#fff", color: "var(--danger)", border: "1px solid #fecaca", opacity: actionLoading === spot.id ? 0.6 : 1 }}>
                     Eliminar
