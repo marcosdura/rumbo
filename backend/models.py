@@ -254,7 +254,7 @@ class Report(Base):
     # borra sus reportes.
     spot_id        = Column(Integer, ForeignKey("spots.id", ondelete="CASCADE"), nullable=False, index=True)
     reporter_email = Column(String, nullable=False, index=True)
-    # false_info | offensive | spam | wrong_photos | closed | other
+    # suggest_change | false_info | offensive | spam | wrong_photos | closed | other
     reason         = Column(String, nullable=False)
     comment        = Column(String, nullable=True)
     # open | dismissed | actioned

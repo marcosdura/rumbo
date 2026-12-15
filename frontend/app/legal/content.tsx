@@ -199,7 +199,7 @@ export const SECTIONS = [
           Para consultas, pedidos sobre tus datos o problemas con un contenido, escribinos a {mail}.
         </p>
         <ul className="legal-list">
-          <li><strong>Un dato de un lugar está mal:</strong> usá &quot;Reportar&quot; en la página del lugar, así llega directo a revisión.</li>
+          <li><strong>Un dato de un lugar está mal:</strong> usá &quot;Sugerir un cambio o avisar un error&quot; en la página del lugar, así llega directo a revisión.</li>
           <li><strong>Sos responsable de un lugar que sumó un visitante o el equipo de Rumbo:</strong> en su página, tocá &quot;¿Sos el responsable o dueño? Reclamalo&quot;. Para cualquier otro caso, escribinos.</li>
           <li>
             <strong>Instagram:</strong>{" "}

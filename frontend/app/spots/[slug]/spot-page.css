@@ -215,7 +215,7 @@
   .spot-meta-row .spot-activities { margin-top: 10px; justify-content: flex-start; }
 }
 
-/* "¿Algo está mal o cambió?": a la vista, antes de las reseñas. */
+/* "¿Algo cambió, falta o está mal?": a la vista, antes de las reseñas. */
 .spot-report-box {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
   background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 14px 18px;

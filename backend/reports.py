@@ -11,7 +11,7 @@ contenido ofensivo, spam, fotos que no corresponden, un lugar que cerró).
 - El admin descarta, despublica un spot (con motivo, que ve el dueño) o
   borra una reseña. La acción cierra todos los reportes abiertos
   de esa cosa.
-- Un error en la información de un lugar con dueño (OWNER_REASONS) también
+- Un error o un cambio sugerido en la información de un lugar con dueño (OWNER_REASONS) también
   le llega al dueño, que es quien lo puede corregir: lo ve en su panel y,
   corregido, lo marca ("Ya lo corregí"); quien avisó se entera. Spam o
   contenido ofensivo, solo el admin.
@@ -28,6 +28,8 @@ from spot_changes import reject_spot
 from notifications import notify, notify_admin
 
 REASONS = {
+    # Solo para lugares: no hay un error, pero se puede mejorar o actualizar.
+    "suggest_change": "Sugerir un cambio",
     "false_info": "Información falsa o engañosa",
     "offensive": "Contenido ofensivo o inapropiado",
     "spam": "Spam o publicidad",
@@ -37,7 +39,7 @@ REASONS = {
 }
 
 # Lo que el dueño de un lugar puede corregir (y le llega).
-OWNER_REASONS = {"false_info", "wrong_photos", "closed", "other"}
+OWNER_REASONS = {"suggest_change", "false_info", "wrong_photos", "closed", "other"}
 
 REVIEW_KINDS = {"review": Review}
 TARGET_KINDS = {"spot", *REVIEW_KINDS}
@@ -78,6 +80,10 @@ def create_report(db: Session, user: dict, kind: str, target_id: int, reason: st
     if reason not in REASONS:
         raise HTTPException(status_code=422, detail="Motivo desconocido")
     comment = (comment or "").strip() or None
+    if reason == "suggest_change" and kind != "spot":
+        raise HTTPException(status_code=422, detail="Los cambios se sugieren sobre un lugar.")
+    if reason == "suggest_change" and not comment:
+        raise HTTPException(status_code=422, detail="Contanos qué cambiarías.")
     if reason == "other" and not comment:
         raise HTTPException(status_code=422, detail="Contanos qué pasa: con \"Otro\" el comentario es obligatorio.")
 
@@ -103,10 +109,11 @@ def create_report(db: Session, user: dict, kind: str, target_id: int, reason: st
         reporter_email=email, reason=reason, comment=comment, status="open",
     )
     db.add(report)
-    notify_admin(db, "admin_report", f"Reporte nuevo: {REASONS[reason]}", body=f"en {spot.name}")
+    notify_admin(db, "admin_report", "Sugieren un cambio" if reason == "suggest_change" else f"Reporte nuevo: {REASONS[reason]}", body=f"en {spot.name}")
     if kind == "spot" and reason in OWNER_REASONS and has_owner(spot):
-        body = REASONS[reason] + (f": «{comment}»" if comment else "")
-        notify(db, spot.owner_email, "spot_error_reported", f"Avisaron un error en {spot.name}",
+        suggestion = reason == "suggest_change"
+        body = f"«{comment}»" if suggestion else REASONS[reason] + (f": «{comment}»" if comment else "")
+        notify(db, spot.owner_email, "spot_error_reported", f"{'Sugirieron un cambio' if suggestion else 'Avisaron un error'} en {spot.name}",
                body=body, link=f"/dashboard/spots/{spot.id}")
     db.commit()
     return report
@@ -144,7 +151,7 @@ def mark_fixed(db: Session, spot: SpotDB, report_id: int, user: dict):
     report.resolution = "fixed"
     report.resolved_at = datetime.now(timezone.utc)
     report.resolved_by = user.get("email")
-    notify(db, report.reporter_email, "report_fixed", f"Corrigieron lo que avisaste en {spot.name}",
+    notify(db, report.reporter_email, "report_fixed", f"Hicieron el cambio que sugeriste en {spot.name}" if report.reason == "suggest_change" else f"Corrigieron lo que avisaste en {spot.name}",
            body="¡Gracias por avisar!", link=f"/spots/{spot.slug}" if spot.slug else None)
 
 

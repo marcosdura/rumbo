@@ -1,6 +1,7 @@
 "use client"
 
-// Lo que avisaron que está mal en el lugar ("Avisar un error", en su página):
+// Los errores y cambios sugeridos del lugar ("Sugerir un cambio o avisar un
+// error", en su página):
 // lo ve su dueño, que es quien lo puede corregir. Corregido (en Información o
 // en Fotos), lo marca y quien avisó se entera (backend/reports.py,
 // mark_fixed). Quién avisó no se muestra.
@@ -41,13 +42,19 @@ export default function ErrorReportsBanner({ spotId, token }: { spotId: number; 
 
   if (reports.length === 0) return null
 
+  const suggestions = reports.filter(r => r.reason === "suggest_change").length
+  const n = reports.length
+  const title = suggestions === 0 ? (n === 1 ? "Avisaron un error en tu lugar" : `Avisaron ${n} errores en tu lugar`)
+    : suggestions === n ? (n === 1 ? "Sugirieron un cambio en tu lugar" : `Sugirieron ${n} cambios en tu lugar`)
+    : `Hay ${n} avisos y sugerencias sobre tu lugar`
+
   return (
     <section aria-labelledby="error-reports-title" style={{
       background: "#fff8e1", border: "1px solid #f2c94c", borderLeft: "4px solid #d99a00",
       borderRadius: 14, padding: "14px 16px", marginBottom: 20,
     }}>
       <p id="error-reports-title" style={{ fontSize: 14, fontWeight: 700, color: "#1b1b19", margin: "0 0 4px" }}>
-        ⚑ {reports.length === 1 ? "Avisaron un error en tu lugar" : `Avisaron ${reports.length} errores en tu lugar`}
+        ⚑ {title}
       </p>
       <p style={{ fontSize: 13, color: "#5c4a12", margin: "0 0 10px", lineHeight: 1.5 }}>
         Corregilo en <strong>Información</strong> o en <strong>Fotos</strong> y marcalo: a quien avisó le llega que ya está.
@@ -64,7 +71,7 @@ export default function ErrorReportsBanner({ spotId, token }: { spotId: number; 
               padding: "6px 12px", borderRadius: 10, fontSize: 13, fontWeight: 600, fontFamily: "inherit", cursor: "pointer",
               border: "none", background: "var(--primary)", color: "#fff", opacity: busy === r.id ? 0.6 : 1,
             }}>
-              {busy === r.id ? "Guardando..." : "✓ Ya lo corregí"}
+              {busy === r.id ? "Guardando..." : r.reason === "suggest_change" ? "✓ Ya lo cambié" : "✓ Ya lo corregí"}
             </button>
           </li>
         ))}

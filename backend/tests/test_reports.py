@@ -98,7 +98,7 @@ def test_los_tipos_viejos_de_escuela_ya_no_se_reportan(client, kind):
 
 def test_la_motivos_que_se_ofrecen(client):
     values = [r["value"] for r in client.get("/reports/reasons").json()]
-    assert values == ["false_info", "offensive", "spam", "wrong_photos", "closed", "other"]
+    assert values == ["suggest_change", "false_info", "offensive", "spam", "wrong_photos", "closed", "other"]
 
 
 # -------- Cola del admin --------
@@ -256,3 +256,22 @@ def test_solo_su_duenio(client, db, make_spot):
     # Por otro lugar suyo tampoco llega al aviso de este.
     assert fixed(client, other_spot.id, report_id, user=OTHER).status_code == 404
     assert fixed(client, spot.id, report_id, user=ADMIN).status_code == 200
+
+
+# -------- Sugerir un cambio --------
+
+def test_sugerir_un_cambio_le_llega_al_duenio(client, db, make_spot):
+    spot = make_spot()
+    assert report(client, "spot", spot.id, "suggest_change").status_code == 422  # sin decir cuál
+    assert report(client, "spot", spot.id, "suggest_change", "Ahora abre todo el año").status_code == 201
+    titles = [n["title"] for n in client.get("/notifications/", headers=as_user(OWNER)).json()["items"]]
+    assert f"Sugirieron un cambio en {spot.name}" in titles
+    [r] = error_reports(client, spot.id).json()
+    assert (r["reason"], r["comment"]) == ("suggest_change", "Ahora abre todo el año")
+    assert fixed(client, spot.id, r["id"]).status_code == 200
+    titles = [n["title"] for n in client.get("/notifications/", headers=as_user(REPORTER)).json()["items"]]
+    assert f"Hicieron el cambio que sugeriste en {spot.name}" in titles
+
+
+def test_sobre_una_resenia_no_se_sugieren_cambios(client, review):
+    assert report(client, "review", review.id, "suggest_change", "x").status_code == 422

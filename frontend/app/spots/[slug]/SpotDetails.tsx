@@ -411,12 +411,12 @@ function SpotDetail({ spot, preview = false }: { spot: SpotPageData; preview?: b
               {!preview && !viewer.is_owner && (
                 <div className="spot-report-box">
                   <div style={{ minWidth: 0 }}>
-                    <p style={{ fontSize: 14, fontWeight: 600, color: "#1b1b19", margin: 0 }}>¿Algo está mal o cambió?</p>
+                    <p style={{ fontSize: 14, fontWeight: 600, color: "#1b1b19", margin: 0 }}>¿Algo cambió, falta o está mal?</p>
                     <p style={{ fontSize: 12, color: "var(--muted-strong)", margin: "2px 0 0" }}>
-                      {lastUpdatedLabel(spot.info_updated_at) ? `${lastUpdatedLabel(spot.info_updated_at)}. ` : ""}Avisanos y lo corregimos.
+                      {lastUpdatedLabel(spot.info_updated_at) ? `${lastUpdatedLabel(spot.info_updated_at)}. ` : ""}Sugerí un cambio o avisá de un error.
                     </p>
                   </div>
-                  <ReportButton targetKind="spot" targetId={spot.id} what="un error en este lugar" label="⚑ Avisar un error"
+                  <ReportButton targetKind="spot" targetId={spot.id} what="este lugar" label="✏️ Sugerir un cambio o avisar un error"
                     sentLabel={spot.open_to_photos ? "✓ ¡Gracias! Lo vamos a revisar." : "✓ ¡Gracias! Le avisamos a quien lo administra."}
                     className="btn-hover spot-report-btn" />
                 </div>
