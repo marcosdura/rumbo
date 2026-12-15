@@ -5,6 +5,7 @@
 import { useRef, useState } from "react"
 import { uploadImageToCloudinary } from "@/lib/uploadImage"
 import { api } from "@/lib/api"
+import { refreshPublicPlaces } from "@/lib/placesCache"
 import type { AdminSpot } from "./types"
 
 // Igual que SPOT_MAX_PHOTOS del backend.
@@ -47,6 +48,7 @@ export default function SpotPhotosEditor({ spot, token, photoLoading, onSetMainP
       setError("Error al subir fotos. Intentá de nuevo.")
     }
     // También si falló: alguna pudo haber entrado.
+    void refreshPublicPlaces()
     await api.get<AdminSpot[]>("/admin/spots", { token }).then(({ data }) => onSpotsRefreshed(data)).catch(() => {})
     setUploading(false)
   }

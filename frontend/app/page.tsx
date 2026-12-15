@@ -13,6 +13,7 @@ import AddPlaceInvite from "@/components/spots/AddPlaceInvite"
 import HomeGuides from "@/components/blog/HomeGuides"
 import ReloadButton from "@/components/ui/ReloadButton"
 import { api } from "@/lib/api"
+import { placesCache } from "@/lib/placesCache"
 import { heroTagline, type HomeData } from "@/lib/home"
 import type { BlogSummary } from "@/lib/blog"
 
@@ -29,7 +30,7 @@ const INVITE_AFTER = 2
 // En el build no: un backend caído no tiene que frenar el deploy.
 async function loadHome(): Promise<HomeData | null> {
   try {
-    const { data } = await api.get<HomeData>("/home", { next: { revalidate: REVALIDATE_SECONDS } })
+    const { data } = await api.get<HomeData>("/home", placesCache(REVALIDATE_SECONDS))
     return data
   } catch (e) {
     if (process.env.NEXT_PHASE === "phase-production-build") return null

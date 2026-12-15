@@ -1,9 +1,11 @@
 import type { MetadataRoute } from "next"
 import { api } from "@/lib/api"
+import { placesCache } from "@/lib/placesCache"
 import { SITE_URL } from "@/lib/site"
 import { placesPaths, type PlaceCount } from "@/lib/places"
 
 const HOUR = { next: { revalidate: 3600 } }
+const PLACES = placesCache(3600)
 
 // Lo que Google tiene que encontrar: las páginas públicas. Sin las privadas
 // (antes estaba /agregar-lugar, que robots.txt bloquea) y con las rutas y los
@@ -22,9 +24,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   // Si una lista falla, el resto del sitemap sale igual.
   const [spots, trails, places, posts] = await Promise.allSettled([
-    api.get<{ id: number; slug: string }[]>("/spots/ids", HOUR),
-    api.get<{ kind: "rutas" | "sectores"; spot_slug: string; slug: string }[]>("/sitemap/trails", HOUR),
-    api.get<PlaceCount[]>("/sitemap/places", HOUR),
+    api.get<{ id: number; slug: string }[]>("/spots/ids", PLACES),
+    api.get<{ kind: "rutas" | "sectores"; spot_slug: string; slug: string }[]>("/sitemap/trails", PLACES),
+    api.get<PlaceCount[]>("/sitemap/places", PLACES),
     api.get<{ slug: string; published_at: string; updated_at: string | null }[]>("/blog/posts", HOUR),
   ])
   const ok = <T,>(r: PromiseSettledResult<{ data: T[] }>): T[] => (r.status === "fulfilled" ? r.value.data : [])

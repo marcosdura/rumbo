@@ -5,6 +5,7 @@
 // quedan archivos sueltos), elegir la principal y borrar.
 import { useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react"
 import { api, ApiError } from "@/lib/api"
+import { refreshPublicPlaces } from "@/lib/placesCache"
 import { checkNewPhotos } from "./changes"
 import type { Spot, StagedPhoto } from "./types"
 
@@ -49,6 +50,7 @@ export function useStagedPhotos(spot: Spot | null, setSpot: Dispatch<SetStateAct
     setPhotoError(null)
     try {
       await api.patch(`/admin/spots/${spot.id}/main-image`, { cloudinary_public_id: publicId }, { token })
+      void refreshPublicPlaces()
       setSpot(prev => prev ? {
         ...prev,
         images: prev.images.map(img => ({ ...img, is_main: img.cloudinary_public_id === publicId })),
@@ -71,6 +73,7 @@ export function useStagedPhotos(spot: Spot | null, setSpot: Dispatch<SetStateAct
     setDeleteError(null)
     try {
       await api.del(`/admin/images/${encodeURIComponent(publicId)}`, { token })
+      void refreshPublicPlaces()
       setSpot(prev => prev ? { ...prev, images: prev.images.filter(img => img.cloudinary_public_id !== publicId) } : null)
       setPhotoToDelete(null)
     } catch (e) {

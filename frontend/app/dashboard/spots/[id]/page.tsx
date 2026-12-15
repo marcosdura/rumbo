@@ -9,6 +9,7 @@ import { uploadImageToCloudinary, buildPublicId } from "@/lib/uploadImage"
 import ConfirmModal from "@/components/ui/ConfirmModal"
 import SubmittingOverlay from "@/components/ui/SubmittingOverlay"
 import { api } from "@/lib/api"
+import { refreshPublicPlaces } from "@/lib/placesCache"
 import { s, MAX_PHOTOS } from "./styles"
 import type { Spot, Review, Tab } from "./types"
 import { describeFields, errorMessage, isStaySpot, contentTabLabel, priceMode } from "./changes"
@@ -182,6 +183,7 @@ export default function SpotDashboardPage() {
         ...form.buildPayload(),
         photos_added: uploaded,
       }, { token })
+      void refreshPublicPlaces()
       photos.clearStaged()
       form.setNewLocation(null)
       await refreshSpot()
@@ -237,6 +239,7 @@ export default function SpotDashboardPage() {
     setPublishError(null)
     try {
       await api.patch(`/admin/spots/${spot.id}/approve`, undefined, { token, params: { approved: true } })
+      void refreshPublicPlaces()
       router.push("/admin?tab=nuevos")
     } catch (e) {
       setPublishError(errorMessage(e, "No se pudo publicar. Intentá de nuevo."))

@@ -3,6 +3,7 @@ import { Suspense } from "react"
 import SearchPageContent, { type InitialResults } from "./SearchPageContent"
 import LoadingScreen from "@/components/ui/LoadingScreen"
 import { api } from "@/lib/api"
+import { placesCache } from "@/lib/placesCache"
 import { getLocality } from "@/lib/localities"
 import { searchMetadata } from "@/lib/places"
 import { listQuery, toSearchParams } from "@/lib/searchFilters"
@@ -22,7 +23,7 @@ export async function generateMetadata({ searchParams }: Props): Promise<Metadat
 // sale igual y la pide el navegador, que sabe mostrar el error y reintentar.
 async function firstResults(params: URLSearchParams): Promise<InitialResults | null> {
   try {
-    const { data, totalCount } = await api.get<SpotListItem[]>(`/spots?${listQuery(params)}`, { next: { revalidate: 60 } })
+    const { data, totalCount } = await api.get<SpotListItem[]>(`/spots?${listQuery(params)}`, placesCache(60))
     return { query: params.toString(), spots: data, total: totalCount ?? data.length }
   } catch {
     return null

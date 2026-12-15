@@ -1,10 +1,11 @@
 import { api } from "@/lib/api"
+import { placesCache } from "@/lib/placesCache"
 import type { SpotListItem } from "@/lib/types"
 import type { Activity, Department, PlaceCount } from "@/lib/places"
 
 // Se regeneran solas cada hora (como el sitemap).
 export const HOUR = 3600
-const CACHE = { next: { revalidate: HOUR } }
+const CACHE = placesCache(HOUR)
 // El máximo de GET /spots: si hay más, la página manda al buscador.
 export const PAGE_SIZE = 100
 

@@ -5,6 +5,7 @@ import { useSession } from "next-auth/react"
 import Navbar from "@/components/layout/Navbar"
 import ConfirmModal from "@/components/ui/ConfirmModal"
 import { api, ApiError } from "@/lib/api"
+import { refreshPublicPlaces } from "@/lib/placesCache"
 import { spotStatus, ADMIN_MODES, type AdminSpot, type AdminMode, type SortBy, type AdminChangeRequest, type SpotFilter } from "./types"
 import SummaryTab, { type AdminSummary } from "./SummaryTab"
 import SpotsTab from "./SpotsTab"
@@ -123,6 +124,7 @@ export default function AdminPage() {
     setContributionActionErrors(prev => withError(prev, id, null))
     try {
       await api.post(`/admin/contributions/${id}/approve`, undefined, { token })
+      void refreshPublicPlaces()
       contributionList.setItems(prev => prev.filter(c => c.id !== id))
     } catch (e) {
       setContributionActionErrors(prev => withError(prev, id,
@@ -137,6 +139,7 @@ export default function AdminPage() {
     setChangeActionErrors(prev => withError(prev, id, null))
     try {
       await api.post(`/admin/change-requests/${id}/approve`, undefined, { token })
+      void refreshPublicPlaces()
       changeList.setItems(prev => prev.filter(r => r.id !== id))
       await refreshSpots().catch(() => {})
     } catch (e) {
@@ -302,7 +305,10 @@ export default function AdminPage() {
             onResolved={(group, action) => {
               reportList.setItems(prev => prev.filter(g => groupKey(g) !== groupKey(group)))
               // Despublicar o borrar cambia la lista de spots (y sus reseñas).
-              if (action !== "dismiss") refreshSpots().catch(() => {})
+              if (action !== "dismiss") {
+                void refreshPublicPlaces()
+                refreshSpots().catch(() => {})
+              }
             }}
           />
         )}
@@ -326,7 +332,7 @@ export default function AdminPage() {
         {mode === "problemas" && <BugReportsTab token={token} />}
 
         {/* Los importados aparecen en Lugares / Lugares nuevos: la lista se recarga. */}
-        {mode === "importar-lugares" && <ImportPlacesTab token={token} onImported={() => refreshSpots().catch(() => {})} />}
+        {mode === "importar-lugares" && <ImportPlacesTab token={token} onImported={() => { void refreshPublicPlaces(); refreshSpots().catch(() => {}) }} />}
 
         {mode === "importar-vias" && <ImportRoutesTab spots={spots} token={token} loading={spotList.loading} />}
 

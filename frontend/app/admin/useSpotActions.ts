@@ -7,6 +7,7 @@
 // cambio aunque el backend fallara.
 import { useState, type Dispatch, type SetStateAction } from "react"
 import { api, ApiError } from "@/lib/api"
+import { refreshPublicPlaces } from "@/lib/placesCache"
 import type { AdminSpot } from "./types"
 
 // El motivo del backend sirve si es un 4xx (ej. 409 "ya se resolvió"); un
@@ -44,8 +45,8 @@ export function useSpotActions({ token, spots, setSpots, refreshSpots, setNotice
   const spotName = (id: number) => spots.find(s => s.id === id)?.name ?? "el lugar"
   const updateSpot = (id: number, change: (s: AdminSpot) => AdminSpot) => setSpots(prev => prev.map(s => s.id === id ? change(s) : s))
 
-  // true si se pudo.
-  async function approve(id: number, approved: boolean): Promise<boolean> {
+  // true si se pudo. De a varios, las listas públicas se refrescan al final.
+  async function approve(id: number, approved: boolean, oneOfMany = false): Promise<boolean> {
     setActionLoading(id)
     setNotice(null)
     try {
@@ -55,6 +56,7 @@ export function useSpotActions({ token, spots, setSpots, refreshSpots, setNotice
       setActionLoading(null)
       return false
     }
+    if (!oneOfMany) void refreshPublicPlaces()
     updateSpot(id, s => ({ ...s, is_approved: approved }))
     if (!approved) {
       onUnpublished(id)
@@ -69,8 +71,9 @@ export function useSpotActions({ token, spots, setSpots, refreshSpots, setNotice
     if (!approveAll) return
     setApprovingAll(true)
     for (const s of approveAll) {
-      if (!(await approve(s.id, true))) break
+      if (!(await approve(s.id, true, true))) break
     }
+    void refreshPublicPlaces()
     setApprovingAll(false)
     setApproveAll(null)
   }
@@ -91,6 +94,7 @@ export function useSpotActions({ token, spots, setSpots, refreshSpots, setNotice
         const { data } = await api.post<{ deleted: number[] }>("/admin/spots/delete-many", { ids: ids.slice(i, i + 500) }, { token })
         const gone = new Set(data?.deleted ?? [])
         setSpots(prev => prev.filter(s => !gone.has(s.id)))
+        void refreshPublicPlaces()
       }
     } catch (e) {
       setDeleteAllError(errorText(e, "No se pudieron eliminar todos. Intentá de nuevo."))
@@ -117,6 +121,7 @@ export function useSpotActions({ token, spots, setSpots, refreshSpots, setNotice
       setActionLoading(null)
       return
     }
+    void refreshPublicPlaces()
     setSpots(prev => prev.filter(s => s.id !== id))
     setActionLoading(null)
     setDeleteConfirmId(null)
@@ -127,6 +132,7 @@ export function useSpotActions({ token, spots, setSpots, refreshSpots, setNotice
     setNotice(null)
     try {
       await api.patch(`/admin/spots/${id}/reactivate`, undefined, { token })
+      void refreshPublicPlaces()
       updateSpot(id, s => ({ ...s, owner_deleted_at: null }))
     } catch (e) {
       setNotice(errorText(e, `No se pudo reactivar «${spotName(id)}». Intentá de nuevo.`))
@@ -144,6 +150,7 @@ export function useSpotActions({ token, spots, setSpots, refreshSpots, setNotice
       setPhotoLoading(false)
       return
     }
+    void refreshPublicPlaces()
     updateSpot(spotId, s => ({ ...s, images: s.images.map(img => ({ ...img, is_main: img.cloudinary_public_id === publicId })) }))
     setPhotoLoading(false)
   }
@@ -164,6 +171,7 @@ export function useSpotActions({ token, spots, setSpots, refreshSpots, setNotice
       setPhotoLoading(false)
       return
     }
+    void refreshPublicPlaces()
     updateSpot(spotId, s => ({ ...s, images: s.images.filter(img => img.cloudinary_public_id !== publicId) }))
     setPhotoLoading(false)
     setPhotoToDelete(null)
@@ -173,6 +181,7 @@ export function useSpotActions({ token, spots, setSpots, refreshSpots, setNotice
   async function saveEdit() {
     if (!editingSpot) return
     await api.patch(`/admin/spots/${editingSpot.id}`, { name: editingSpot.name, description: editingSpot.description }, { token })
+    void refreshPublicPlaces()
     updateSpot(editingSpot.id, s => ({ ...s, name: editingSpot.name, description: editingSpot.description }))
     setEditingSpot(null)
   }

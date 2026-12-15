@@ -18,6 +18,8 @@ vi.mock("next-auth/react", () => ({ useSession: () => ({ data: { id_token: "t" }
 vi.mock("@/components/layout/Navbar", () => ({ default: () => null }))
 let postParams: (Record<string, unknown> | undefined)[] = []
 vi.mock("@/lib/uploadImage", () => ({ uploadImageToCloudinary: () => Promise.resolve({ url: "u", publicId: "1/a" }) }))
+const refresh = vi.fn()
+vi.mock("@/lib/placesCache", () => ({ refreshPublicPlaces: () => { refresh(); return Promise.resolve() } }))
 vi.mock("@/lib/api", () => {
   class ApiError extends Error {
     constructor(public status: number, m: string) { super(m) }
@@ -75,6 +77,38 @@ describe("Panel de admin: si una acción falla, se dice (antes la pantalla mostr
     await act(async () => { fireEvent.click(within(dialog).getByRole("button", { name: "Eliminar" })) })
     expect(within(screen.getByRole("dialog")).getByText(/No se pudo eliminar/)).toBeTruthy()
     expect(screen.getByText("Lugar 1")).toBeTruthy()
+  })
+})
+
+describe("Las listas públicas guardadas (un lugar aprobado no salía en las tarjetas)", () => {
+  const approve = async (button: string) => {
+    refresh.mockClear()
+    await loadNew()
+    if (button === "Aprobar") {
+      await act(async () => { fireEvent.click(within(row("Lugar 1")).getByRole("button", { name: button })) })
+      return
+    }
+    fireEvent.click(screen.getByRole("button", { name: button }))
+    await act(async () => { fireEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Aprobar todos" })) })
+  }
+
+  it("aprobar uno las refresca", async () => {
+    spots = [spot(1)]
+    await approve("Aprobar")
+    expect(refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it("si aprobar falla, no", async () => {
+    spots = [spot(1)]
+    failing = ["/admin/spots/1/approve"]
+    await approve("Aprobar")
+    expect(refresh).not.toHaveBeenCalled()
+  })
+
+  it("aprobar todos: una sola vez, al final", async () => {
+    spots = [spot(1), spot(2), spot(3)]
+    await approve("Aprobar todos (3)")
+    expect(refresh).toHaveBeenCalledTimes(1)
   })
 })
 
