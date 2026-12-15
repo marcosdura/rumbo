@@ -106,6 +106,8 @@ export default function SpotPhotosEditor({ spot, token, photoLoading, onSetMainP
                   </button>
                 )}
                 <button
+                  type="button"
+                  aria-label="Eliminar foto"
                   onClick={() => onDeletePhotoRequest(spot.id, img.cloudinary_public_id)}
                   disabled={photoLoading}
                   style={{ padding: "4px 8px", borderRadius: 7, fontSize: 11, fontWeight: 600, cursor: "pointer", fontFamily: "inherit", background: "#fff", color: "var(--danger)", border: "1px solid #fecaca" }}

@@ -318,6 +318,25 @@ describe("Vista previa (admin o dueño)", () => {
   })
 })
 
+describe("Aviso de lugar sin dueño", () => {
+  const WARNING = /no lo administra su dueño/
+
+  it("sin dueño advierte que la información puede estar mal", async () => {
+    render(<SpotDetail spot={spot("Camping", { open_to_photos: true })} />)
+    expect(await screen.findByText(WARNING)).toBeTruthy()
+  })
+
+  it("con dueño no; y si lo sugirió un visitante, solo el aviso de eso", async () => {
+    const { unmount } = render(<SpotDetail spot={spot("Camping", { open_to_photos: false })} />)
+    await screen.findByText("Cerro Arequita")
+    expect(screen.queryByText(WARNING)).toBeNull()
+    unmount()
+    render(<SpotDetail spot={spot("Camping", { open_to_photos: true, suggested_by_visitor: true })} />)
+    expect(await screen.findByText(/la información está a confirmar/)).toBeTruthy()
+    expect(screen.queryByText(WARNING)).toBeNull()
+  })
+})
+
 describe("Sumar fotos", () => {
   const photos = [{ cloudinary_public_id: "a", is_main: true }]
 

@@ -32,6 +32,7 @@ import { AddButton, EmptySection, OwnerBar, PendingNotice } from "@/components/s
 import { addToSpotUrl } from "@/components/agregar-lugar/prefill"
 import ReportButton from "@/components/ui/ReportButton"
 import SuggestedNotice from "@/components/spot-detail/SuggestedNotice"
+import UnmanagedNotice from "@/components/spot-detail/UnmanagedNotice"
 import { cameFromRumbo, lastUpdatedLabel, offSeasonNotice } from "@/lib/spotDetail"
 import { activityHref, departmentHref } from "@/lib/places"
 import NearbySpots from "@/components/spot-detail/NearbySpots"
@@ -56,7 +57,8 @@ export type SpotPageData = DetailSpot & {
   lat?: number | null
   lng?: number | null
   is_approved?: boolean
-  // Sin dueño: cualquiera con cuenta le suma fotos (CommunityPhotos).
+  // Sin dueño: cualquiera con cuenta le suma fotos (CommunityPhotos) y se
+  // avisa que nadie del lugar mantiene los datos (UnmanagedNotice).
   open_to_photos?: boolean
   is_public?: boolean | null
   suggested_by_visitor?: boolean
@@ -259,7 +261,7 @@ function SpotDetail({ spot, preview = false }: { spot: SpotPageData; preview?: b
               </div>
             </div>
 
-            {spot.suggested_by_visitor && <SuggestedNotice spotId={spot.id} />}
+            {spot.suggested_by_visitor ? <SuggestedNotice spotId={spot.id} /> : openToPhotos && <UnmanagedNotice />}
             {viewer.is_owner && <OwnerBar spotId={spot.id} />}
             <PendingNotice pending={viewer.pending} />
 

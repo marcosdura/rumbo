@@ -135,6 +135,9 @@ def get_my_spots(db: Session = Depends(get_db), user: dict = Depends(get_current
             "slug": s.slug,
             "department": s.department,
             "description": s.description,
+            # El pin del mapa al editar.
+            "lat": s.lat,
+            "lng": s.lng,
             "email": s.email,
             "whatsapp": s.whatsapp,
             "instagram": s.instagram,

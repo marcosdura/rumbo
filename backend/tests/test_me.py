@@ -142,3 +142,10 @@ def test_de_cada_lugar_solo_cuenta_el_ultimo_pedido_resuelto(client, db, make_sp
     mine = {s["name"]: s["change_request"] for s in client.get("/spots/mine", headers=as_user(OWNER)).json()}
     assert mine["Cerrado"] is None
     assert mine["Abierto"]["status"] == "rejected"
+
+
+def test_mis_lugares_traen_la_ubicacion(client, make_spot):
+    """El mapa de la pantalla de editar: sin esto decía "Sin ubicación"."""
+    make_spot(lat=-34.08, lng=-53.7)
+    mine = client.get("/spots/mine", headers=as_user(OWNER)).json()
+    assert (mine[0]["lat"], mine[0]["lng"]) == (-34.08, -53.7)

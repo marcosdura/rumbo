@@ -166,9 +166,8 @@ export default function InfoTab({
           {pendingLocation ? (
             <p style={{ fontSize: 12, color: "#78590a", margin: "0 0 8px" }}>⏳ Hay un cambio de ubicación en revisión.</p>
           ) : (
-            <div style={{ height: 300 }}>
-              <LocationPicker lat={shown[0]} lng={shown[1]} onLocationSelect={(lat, lng) => setNewLocation([lat, lng])} />
-            </div>
+            // Sin alto fijo: además del mapa trae el título y el campo del link.
+            <LocationPicker lat={shown[0]} lng={shown[1]} onLocationSelect={(lat, lng) => setNewLocation([lat, lng])} />
           )}
           {newLocation && (
             <p role="status" style={{ fontSize: 12, color: "var(--primary)", margin: "8px 0 0" }}>
