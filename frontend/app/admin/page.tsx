@@ -9,6 +9,7 @@ import { spotStatus, ADMIN_MODES, type AdminSpot, type AdminMode, type SortBy, t
 import SummaryTab, { type AdminSummary } from "./SummaryTab"
 import SpotsTab from "./SpotsTab"
 import PhotosTab from "./PhotosTab"
+import SpotPhotosEditor from "./SpotPhotosEditor"
 import DeactivatedTab from "./DeactivatedTab"
 import ChangesTab from "./ChangesTab"
 import ContributionsList from "./ContributionsList"
@@ -191,6 +192,12 @@ export default function AdminPage() {
   const pending = activeSpots.filter(s => spotStatus(s) === "pending").length
   const rejected = activeSpots.filter(s => spotStatus(s) === "rejected").length
   const rejectingSpot = rejecting?.type === "spot" ? spots.find(s => s.id === rejecting.id) ?? null : null
+  // Las fotos se manejan en la sección Fotos y al editar un lugar.
+  const photoSpot = spots.find(s => s.id === actions.editingSpot?.id)
+  const photoActions = {
+    token, photoLoading: actions.photoLoading, onSetMainPhoto: actions.setMainPhoto,
+    onDeletePhotoRequest: actions.requestPhotoDelete, onSpotsRefreshed: setSpots,
+  }
   // "Lugares nuevos" es la lista fija en pendientes.
   const shownFilter: SpotFilter = mode === "nuevos" ? "pending" : filter
   const displayed = visibleSpots(activeSpots, shownFilter, searchSpots, sortBy)
@@ -325,15 +332,11 @@ export default function AdminPage() {
         {mode === "fotos" && (
           <PhotosTab
             spots={spots}
-            token={token}
             searchPhotos={searchPhotos}
             setSearchPhotos={setSearchPhotos}
             photoSpotId={photoSpotId}
             setPhotoSpotId={setPhotoSpotId}
-            photoLoading={actions.photoLoading}
-            onSetMainPhoto={actions.setMainPhoto}
-            onDeletePhotoRequest={actions.requestPhotoDelete}
-            onSpotsRefreshed={setSpots}
+            {...photoActions}
           />
         )}
 
@@ -385,6 +388,16 @@ export default function AdminPage() {
         onConfirm={actions.deleteAllConfirmed}
       />
 
+      {/* Antes que el de borrar una foto: ese se abre encima. */}
+      <EditSpotModal
+        editingSpot={actions.editingSpot}
+        setEditingSpot={actions.setEditingSpot}
+        onCancel={() => actions.setEditingSpot(null)}
+        onSave={actions.saveEdit}
+        paused={actions.photoToDelete !== null}
+        photos={photoSpot && <SpotPhotosEditor key={photoSpot.id} spot={photoSpot} {...photoActions} />}
+      />
+
       <ConfirmModal
         open={actions.photoToDelete !== null}
         title="¿Eliminar esta foto?"
@@ -408,12 +421,6 @@ export default function AdminPage() {
         onConfirm={handleReject}
       />
 
-      <EditSpotModal
-        editingSpot={actions.editingSpot}
-        setEditingSpot={actions.setEditingSpot}
-        onCancel={() => actions.setEditingSpot(null)}
-        onSave={actions.saveEdit}
-      />
     </div>
   )
 }

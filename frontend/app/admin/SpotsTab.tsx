@@ -186,7 +186,7 @@ export default function SpotsTab({
                     className="action-btn-sm"
                     style={{ background: "#fff", color: "#3d3d3a", border: "1px solid var(--border)" }}
                   >
-                    ✏️
+                    ✏️ Editar y fotos
                   </button>
                   <button onClick={() => onDeleteRequest(spot.id)} disabled={actionLoading === spot.id}
                     className="action-btn-sm" style={{ background: "#fff", color: "var(--danger)", border: "1px solid #fecaca", opacity: actionLoading === spot.id ? 0.6 : 1 }}>

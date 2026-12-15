@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useState, type ReactNode } from "react"
 import { label as labelStyle, input as inputStyle } from "@/lib/theme"
 import { useModalA11y } from "@/lib/useModalA11y"
 import { ApiError } from "@/lib/api"
@@ -13,6 +13,10 @@ interface Props {
   onCancel: () => void
   // Si falla, tira el error: el modal queda abierto y lo muestra.
   onSave: () => Promise<void>
+  // Las fotos del lugar (SpotPhotosEditor): se guardan solas, sin "Guardar".
+  photos?: ReactNode
+  // Hay otro modal encima (borrar una foto): Escape y Tab son de ese.
+  paused?: boolean
 }
 
 export function saveErrorMessage(e: unknown): string {
@@ -24,10 +28,10 @@ export function saveErrorMessage(e: unknown): string {
 // no para editar), pero sí el mismo lenguaje visual: overlay 0.45, card
 // #f5f4f0 con borde, título en negrita, botones a la derecha, cierra al
 // clickear afuera.
-export default function EditSpotModal({ editingSpot, setEditingSpot, onCancel, onSave }: Props) {
+export default function EditSpotModal({ editingSpot, setEditingSpot, onCancel, onSave, photos, paused = false }: Props) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const panelRef = useModalA11y(editingSpot !== null, onCancel)
+  const panelRef = useModalA11y(editingSpot !== null && !paused, onCancel)
 
   // Otro spot (o el mismo reabierto): sin el error del intento anterior.
   const editingId = editingSpot?.id ?? null
@@ -65,7 +69,8 @@ export default function EditSpotModal({ editingSpot, setEditingSpot, onCancel, o
         .edit-modal {
           background: #f5f4f0; border: 1px solid var(--border); border-radius: 20px;
           box-shadow: 0 8px 40px rgba(0,0,0,0.18);
-          padding: 26px; width: 100%; max-width: 480px;
+          padding: 26px; width: 100%; max-width: 560px; box-sizing: border-box;
+          max-height: calc(100dvh - 32px); overflow-y: auto;
           font-family: var(--font-dm-sans), sans-serif;
         }
         .edit-modal-cancel-btn {
@@ -118,6 +123,12 @@ export default function EditSpotModal({ editingSpot, setEditingSpot, onCancel, o
               style={{ ...inputStyle, resize: "vertical" }}
             />
           </div>
+          {photos && (
+            <div role="group" aria-labelledby="edit-spot-fotos">
+              <p id="edit-spot-fotos" style={labelStyle}>Fotos (se guardan al subirlas)</p>
+              {photos}
+            </div>
+          )}
         </div>
 
         {nameEmpty && (

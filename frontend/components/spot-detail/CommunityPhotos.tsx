@@ -4,7 +4,8 @@
 // propose_spot_photos): cualquiera con cuenta, hasta completar las 10 del
 // lugar, y pasan por revisión. De a una persona por vez: si ya hay unas
 // esperando, avisa en vez de ofrecer el botón. A un lugar con dueño no:
-// las suma él desde su panel.
+// las suma él desde su panel. Al admin, que es el dueño de los que cargó, le
+// aparece igual que a todos, pero las suyas se publican en el momento.
 //
 // Sin fotos va donde iría la galería (un recuadro que lo dice); con fotos,
 // una fila debajo de la galería.
@@ -34,6 +35,9 @@ type Props = {
   // mientras no se sabe.
   slots: number | null
   isOwner: boolean
+  isAdmin?: boolean
+  // Las del admin ya están publicadas: la página se recarga para mostrarlas.
+  onPublished?: () => void
   // Vista previa del dueño o del admin: solo el aviso de que no tiene.
   preview?: boolean
 }
@@ -59,7 +63,7 @@ const text = { fontSize: 15, color: "var(--muted-strong)", margin: 0, lineHeight
 const small = { fontSize: 13, color: "var(--muted-strong)", margin: 0, lineHeight: 1.5 }
 const waiting = { color: "#78590a" }
 
-export default function CommunityPhotos({ spotId, name, photoCount, openToPhotos, proposal, slots, isOwner, preview = false }: Props) {
+export default function CommunityPhotos({ spotId, name, photoCount, openToPhotos, proposal, slots, isOwner, isAdmin = false, onPublished, preview = false }: Props) {
   const { data: session } = useSession()
   const token = session?.id_token
   const [showAuth, setShowAuth] = useState(false)
@@ -95,6 +99,7 @@ export default function CommunityPhotos({ spotId, name, photoCount, openToPhotos
       await api.post("/photos", { target: "spot", target_id: spotId, public_ids: uploaded.map(u => u.publicId) }, { token })
       setSent(true)
       setOpen(false)
+      if (isAdmin) onPublished?.()
     } catch (e) {
       setError(e instanceof Error && e.message ? e.message : "No se pudieron subir las fotos. Intentá de nuevo.")
       if (e instanceof ApiError && e.status === 401) setShowAuth(true)
@@ -107,21 +112,24 @@ export default function CommunityPhotos({ spotId, name, photoCount, openToPhotos
   let message: string | null = null
   let action: ReactNode = null
   let status = false
-  if (preview || isOwner) {
+  if (preview || (isOwner && !(isAdmin && openToPhotos))) {
     if (!empty) return null
     message = isOwner ? "Tu lugar todavía no tiene fotos. Con fotos, la gente lo elige mucho más." : "Todavía no tiene fotos."
     if (isOwner && !preview) action = <Link href={`/dashboard/spots/${spotId}`} className="btn-hover" style={primary}>Sumar fotos</Link>
   } else if (!openToPhotos) {
     // Con dueño: las suma él. (Sin fotos no debería pasar: se publican con al menos una.)
     return null
-  } else if (sent || (proposal === "mine" && empty)) {
+  } else if (sent && isAdmin) {
+    status = true
+    message = "✓ Listo, las fotos ya están publicadas."
+  } else if (sent || (proposal === "mine" && empty && !isAdmin)) {
     // Con fotos, las propias en revisión ya las avisa PendingNotice arriba
     // (recién mandadas, todavía no: por eso `sent`).
     status = true
     message = "⏳ ¡Gracias! Tus fotos están en revisión y se publican cuando el equipo de Rumbo las apruebe."
-  } else if (proposal === "mine") {
+  } else if (proposal === "mine" && !isAdmin) {
     return null
-  } else if (proposal === "other") {
+  } else if (proposal === "other" && !isAdmin) {
     message = "Alguien ya mandó fotos de este lugar: están en revisión."
   } else if (free <= 0) {
     return null
@@ -151,8 +159,8 @@ export default function CommunityPhotos({ spotId, name, photoCount, openToPhotos
         onConfirm={send}
       >
         <p style={{ fontSize: 14, color: "#4a4a46", lineHeight: 1.6, margin: "8px 0 12px", textAlign: "left" }}>
-          Podés subir hasta {free} {free === 1 ? "foto" : "fotos"} del lugar. Pasan por revisión antes de publicarse;
-          mientras tanto nadie más puede mandar otras.
+          Podés subir hasta {free} {free === 1 ? "foto" : "fotos"} del lugar.{" "}
+          {isAdmin ? "Se publican en el momento." : "Pasan por revisión antes de publicarse; mientras tanto nadie más puede mandar otras."}
         </p>
         <input type="file" accept="image/*" multiple={free > 1} aria-label="Elegir fotos" onChange={e => pick(e.target.files)} />
         {files.length > 0 && (
@@ -170,7 +178,7 @@ export default function CommunityPhotos({ spotId, name, photoCount, openToPhotos
     return (
       <section aria-label="Fotos" style={box}>
         <span aria-hidden style={{ fontSize: 34, lineHeight: 1 }}>📷</span>
-        <p role={status ? "status" : undefined} style={status ? { ...text, ...waiting } : text}>{message}</p>
+        <p role={status ? "status" : undefined} style={status && !isAdmin ? { ...text, ...waiting } : text}>{message}</p>
         {action}
         {portal}
       </section>
@@ -178,7 +186,7 @@ export default function CommunityPhotos({ spotId, name, photoCount, openToPhotos
   }
   return (
     <div style={row}>
-      <p role={status ? "status" : undefined} style={status ? { ...small, ...waiting } : small}>{message}</p>
+      <p role={status ? "status" : undefined} style={status && !isAdmin ? { ...small, ...waiting } : small}>{message}</p>
       {action}
       {portal}
     </div>

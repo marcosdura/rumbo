@@ -173,7 +173,7 @@ export function useSpotActions({ token, spots, setSpots, refreshSpots, setNotice
   async function saveEdit() {
     if (!editingSpot) return
     await api.patch(`/admin/spots/${editingSpot.id}`, { name: editingSpot.name, description: editingSpot.description }, { token })
-    updateSpot(editingSpot.id, s => ({ ...s, name: editingSpot.name }))
+    updateSpot(editingSpot.id, s => ({ ...s, name: editingSpot.name, description: editingSpot.description }))
     setEditingSpot(null)
   }
 

@@ -86,7 +86,7 @@ const STAY_TYPE_ORDER = ["Camping", "Glamping", "Motorhome"]
 // Cuántas actividades se ven en el celular antes del +n (una sola línea).
 const MOBILE_ACTIVITIES = 2
 
-type Viewer = { is_owner: boolean; pending: PendingContribution[]; photo_proposal: PhotoProposal; photo_slots: number | null }
+type Viewer = { is_owner: boolean; is_admin?: boolean; pending: PendingContribution[]; photo_proposal: PhotoProposal; photo_slots: number | null }
 
 const MapCard = dynamic(() => import("../../../components/spots/MapCard"), { ssr: false })
 
@@ -276,6 +276,7 @@ function SpotDetail({ spot, preview = false }: { spot: SpotPageData; preview?: b
                 <CommunityPhotos
                   spotId={spot.id} name={spot.name} photoCount={spot.images?.length ?? 0} openToPhotos={openToPhotos}
                   proposal={viewer.photo_proposal} slots={viewer.photo_slots} isOwner={viewer.is_owner} preview={preview}
+                  isAdmin={viewer.is_admin} onPublished={() => router.refresh()}
                 />
               </div>
             </div>

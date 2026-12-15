@@ -16,12 +16,15 @@ const emptySummary = {
 let summary: typeof emptySummary = emptySummary
 vi.mock("next-auth/react", () => ({ useSession: () => ({ data: { id_token: "t" }, status: "authenticated" }) }))
 vi.mock("@/components/layout/Navbar", () => ({ default: () => null }))
+let postParams: (Record<string, unknown> | undefined)[] = []
+vi.mock("@/lib/uploadImage", () => ({ uploadImageToCloudinary: () => Promise.resolve({ url: "u", publicId: "1/a" }) }))
 vi.mock("@/lib/api", () => {
   class ApiError extends Error {
     constructor(public status: number, m: string) { super(m) }
   }
-  const call = (method: string) => (url: string) => {
+  const call = (method: string) => (url: string, _body?: unknown, opts?: { params?: Record<string, unknown> }) => {
     calls.push(`${method} ${url}`)
+    if (method === "post") postParams.push(opts?.params)
     if (failing.some(f => url.includes(f))) return Promise.reject(new ApiError(500, "Error 500"))
     if (url === "/admin/spots/delete-many") return Promise.resolve({ data: { deleted: spots.map(s => s.id) } })
     if (method === "get") return Promise.resolve({ data: url === "/admin/spots" ? spots : url === "/admin/summary" ? summary : [] })
@@ -37,7 +40,7 @@ const spot = (id: number, extra: object = {}) => ({
   slug: `lugar-${id}`, created_at: `2026-10-0${id}T00:00:00Z`, category: { name: "Camping" }, images: [], review_count: 0, ...extra,
 })
 
-afterEach(() => { spots = []; failing = []; calls = []; summary = emptySummary; window.history.replaceState(null, "", "/") })
+afterEach(() => { spots = []; failing = []; calls = []; postParams = []; summary = emptySummary; window.history.replaceState(null, "", "/") })
 
 const load = async () => { render(<AdminPage />); await act(() => Promise.resolve()) }
 const open = async (name: RegExp) => { fireEvent.click(screen.getByRole("button", { name })); await act(() => Promise.resolve()) }
@@ -108,6 +111,20 @@ describe("Eliminar todos", () => {
     expect(calls.filter(c => c.startsWith("post"))).toEqual(["post /admin/spots/delete-many"])
     expect(screen.queryByText("Lugar 1")).toBeNull()
     expect(screen.queryByRole("dialog")).toBeNull()
+  })
+})
+
+describe("Fotos desde Editar", () => {
+  it("a un lugar sin aprobar se le suman, y la primera es la principal", async () => {
+    spots = [spot(1)]
+    await loadNew()
+    fireEvent.click(within(row("Lugar 1")).getByRole("button", { name: /Editar y fotos/ }))
+    const dialog = screen.getByRole("dialog")
+    const files = [new File(["x"], "a.jpg", { type: "image/jpeg" }), new File(["x"], "b.jpg", { type: "image/jpeg" })]
+    await act(async () => { fireEvent.change(within(dialog).getByLabelText("Elegir fotos"), { target: { files } }) })
+    expect(calls.filter(c => c.startsWith("post"))).toEqual(["post /images/spots/1", "post /images/spots/1"])
+    expect(postParams.map(p => p?.is_main)).toEqual([true, false])
+    expect(calls.filter(c => c === "get /admin/spots")).toHaveLength(2)
   })
 })
 

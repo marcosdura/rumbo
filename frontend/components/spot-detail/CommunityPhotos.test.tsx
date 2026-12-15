@@ -118,6 +118,20 @@ describe("Lugar con dueño", () => {
   })
 })
 
+describe("El admin en un lugar suyo (sin dueño)", () => {
+  it("suma fotos igual que todos, pero se publican en el momento", async () => {
+    let published = 0
+    render(<CommunityPhotos {...props} photoCount={2} isOwner isAdmin proposal="other" slots={5} onPublished={() => { published++ }} />)
+    fireEvent.click(screen.getByRole("button", { name: "＋ Sumar fotos" }))
+    expect(screen.getByText(/Se publican en el momento/)).toBeTruthy()
+    fireEvent.change(screen.getByLabelText("Elegir fotos"), { target: { files: files(1) } })
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Subir foto" })) })
+    expect(posted).toHaveLength(1)
+    expect(screen.getByRole("status").textContent).toContain("ya están publicadas")
+    expect(published).toBe(1)
+  })
+})
+
 it("en la vista previa, solo el aviso de que no tiene", () => {
   render(<CommunityPhotos {...props} preview />)
   expect(screen.getByText("Todavía no tiene fotos.")).toBeTruthy()
