@@ -362,3 +362,8 @@ describe("Sumar fotos", () => {
     expect(screen.queryByRole("button", { name: /Sumar fotos|Subir fotos/ })).toBeNull()
   })
 })
+
+it("las comodidades de un camping importado (sin camping_detail) se ven", async () => {
+  render(<SpotDetail spot={spot("Camping", { camping_detail: null, amenities: [{ id: 7, name: "Parrillero" }] })} />)
+  expect(await screen.findByText(/Parrillero/)).toBeTruthy()
+})

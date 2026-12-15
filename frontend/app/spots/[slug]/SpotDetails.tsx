@@ -160,7 +160,9 @@ function SpotDetail({ spot, preview = false }: { spot: SpotPageData; preview?: b
   const offSeason = offSeasonNotice(spot)
 
   const stayCards: Record<string, ReactNode> = {
-    Camping: spot.camping_detail ? (
+    // Con camping entre sus actividades alcanza: los importados no tienen
+    // camping_detail y sus comodidades no se veían.
+    Camping: spot.camping_detail || activities.some(a => a.name === "Camping") ? (
       <CampingCard key="camping" amenities={spot.amenities} />
     ) : null,
     Glamping: spot.glamping_detail && spot.glamping_detail.length > 0 ? (
