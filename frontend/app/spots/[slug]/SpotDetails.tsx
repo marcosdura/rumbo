@@ -185,7 +185,7 @@ function SpotDetail({ spot, preview = false }: { spot: SpotPageData; preview?: b
         <div className="flex-1 overflow-y-auto">
           <main id="contenido" className="spot-page-inner">
             {preview && (
-              <p role="status" style={{ background: spot.is_approved ? "#eef7f1" : "#fef9e7", border: `1px solid ${spot.is_approved ? "#b7dfc8" : "#f0d98a"}`, color: spot.is_approved ? "#1f5135" : "#6b4e06", borderRadius: 12, padding: "10px 14px", fontSize: 13, fontWeight: 600, margin: "0 0 16px" }}>
+              <p role="status" className="spot-preview-note" style={{ background: spot.is_approved ? "#eef7f1" : "#fef9e7", border: `1px solid ${spot.is_approved ? "#b7dfc8" : "#f0d98a"}`, color: spot.is_approved ? "#1f5135" : "#6b4e06", borderRadius: 12, padding: "10px 14px", fontSize: 13, fontWeight: 600, margin: "0 0 16px" }}>
                 👁 Vista previa: {spot.is_approved ? "este lugar ya está publicado." : "este lugar todavía no está publicado. Así lo va a ver la gente."}
               </p>
             )}
@@ -208,15 +208,16 @@ function SpotDetail({ spot, preview = false }: { spot: SpotPageData; preview?: b
             </div>
 
             {/* Header */}
-            <div className="fade-up fade-up-1" style={{ marginBottom: 24 }}>
+            <div className="fade-up fade-up-1 spot-header">
               <div className="spot-header-row">
-                {/* El nombre, con la pill del departamento en la misma fila. */}
+                {/* El nombre, con la pill del departamento en la misma fila (en el
+                    celular va abajo, con las actividades). */}
                 <div className="spot-title-row">
                   <h1 className="spot-title">
                     {spot.name}
                   </h1>
                   {spot.department && (
-                    <Link href={departmentHref(spot.department)} style={{ textDecoration: "none", flexShrink: 0 }}>
+                    <Link href={departmentHref(spot.department)} className="spot-dept-title" style={{ textDecoration: "none", flexShrink: 0 }}>
                       <Pill variant="dark-green" hover>{spot.department}</Pill>
                     </Link>
                   )}
@@ -242,8 +243,13 @@ function SpotDetail({ spot, preview = false }: { spot: SpotPageData; preview?: b
 
               {/* Las actividades, en su propia fila: llevan a esa actividad en el
                   departamento ("Camping en Rocha", lib/places.ts). En el celular
-                  entra una sola línea: las primeras y el +n de la card. */}
+                  van el departamento, las primeras y el +n de la card. */}
               <div className="spot-activities">
+                {spot.department && (
+                  <Link href={departmentHref(spot.department)} className="spot-dept-mobile" style={{ textDecoration: "none" }}>
+                    <Pill variant="dark-green" hover>{spot.department}</Pill>
+                  </Link>
+                )}
                 {activities.map((cat, i) => (
                   <Link key={cat.name} href={activityHref(cat.name, spot.department)} style={{ textDecoration: "none" }}
                     className={i >= MOBILE_ACTIVITIES ? "spot-activity-extra" : undefined}>
@@ -268,7 +274,7 @@ function SpotDetail({ spot, preview = false }: { spot: SpotPageData; preview?: b
 
             {/* Imágenes. Sin fotos, en su lugar, el aviso (y en un lugar sin
                 dueño, la invitación a sumar las primeras); con fotos, debajo,
-                "Sumar fotos". En el celular también. */}
+                "Sumar fotos". En el celular sube hasta la galería (spot-page.css, order). */}
             <div className="fade-up fade-up-2 spot-photos-block" style={{ marginBottom: spot.is_public != null ? 12 : 36 }}>
               {hasPhotos && (
                 <div className="spot-desktop-only">

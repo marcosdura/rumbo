@@ -63,12 +63,15 @@
   padding: 36px 24px 48px;
 }
 
+.spot-header { margin-bottom: 24px; }
 .spot-title-row { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; min-width: 0; }
 
 /* Las actividades del lugar, en su propia fila. En la compu entran todas;
    el +n es para el celular. */
 .spot-activities { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
 .spot-activities-more { display: none; }
+/* El departamento: en la compu al lado del nombre; en el celular, con las actividades. */
+.spot-dept-mobile { display: none; }
 
 .spot-header-row {
   display: flex;
@@ -157,7 +160,8 @@
 @media (max-width: 768px) {
   .mobile-back-btn { display: flex; padding: 0; }
   .spot-mobile-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; min-height: 24px; }
-  .spot-activities { flex-wrap: nowrap; overflow: hidden; }
+  .spot-dept-title { display: none; }
+  .spot-dept-mobile { display: block; }
   .spot-activity-extra { display: none; }
   .spot-activities-more { display: block; }
   .spot-mobile-actions { display: flex; gap: 8px; }
@@ -171,8 +175,13 @@
   .spot-mobile-bar .rating-badge .star { font-size: 15px; }
   .spot-mobile-only { display: block; }
   .spot-desktop-only { display: none; }
-  /* En el celular la galería va arriba: el bloque solo lleva la fila, con su margen. */
+  /* En el celular la galería va arriba: el bloque solo lleva "Sumar fotos",
+     que sube para quedar justo debajo. */
+  .spot-page-inner { display: flex; flex-direction: column; }
+  .spot-preview-note, .spot-mobile-bar, .spot-mobile-only, .spot-photos-block { order: -1; }
+  .spot-mobile-photos { margin-bottom: 14px; }
   .spot-photos-block { margin-bottom: 0 !important; }
+  .spot-header { margin-bottom: 16px; }
   .spot-community-photos { margin-bottom: 18px; }
   /* Guardar y compartir ya están en la barra de arriba. */
   .spot-actions { display: none; }
@@ -182,6 +191,7 @@
   .spot-header-row {
     flex-direction: column;
     gap: 12px;
+    margin-bottom: 0;
   }
   .spot-title {
     font-size: 26px;

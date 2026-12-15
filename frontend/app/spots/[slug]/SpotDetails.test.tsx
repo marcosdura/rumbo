@@ -73,12 +73,12 @@ describe("Página del lugar en el celular", () => {
     await screen.findByText("Cerro Arequita")
     expect(container.querySelector(".spot-title-row")!.textContent).toBe("Cerro ArequitaLavalleja")
     const row = container.querySelector(".spot-activities")!
-    expect([...row.querySelectorAll("a")].map(a => a.className)).toEqual(["", "", "spot-activity-extra", "spot-activity-extra"])
+    expect([...row.querySelectorAll("a")].map(a => a.className)).toEqual(["spot-dept-mobile", "", "", "spot-activity-extra", "spot-activity-extra"])
     expect(row.querySelector(".spot-activities-more")!.textContent).toBe("+2")
     const { readFileSync } = await import("node:fs")
     const css = readFileSync("app/spots/[slug]/spot-page.css", "utf-8")
     const mobile = css.slice(css.indexOf("@media (max-width: 768px)"))
-    for (const rule of [".spot-desktop-only { display: none; }", ".spot-actions { display: none; }", ".spot-activity-extra { display: none; }", ".spot-activities-more { display: block; }"]) {
+    for (const rule of [".spot-desktop-only { display: none; }", ".spot-actions { display: none; }", ".spot-activity-extra { display: none; }", ".spot-activities-more { display: block; }", ".spot-dept-title { display: none; }", ".spot-dept-mobile { display: block; }"]) {
       expect(mobile).toContain(rule)
     }
     expect(css.slice(0, css.indexOf("@media (max-width: 768px)"))).toContain(".spot-activities-more { display: none; }")
@@ -278,7 +278,7 @@ describe("Página del lugar: para seguir navegando", () => {
     render(<SpotDetail spot={spot("Camping", { categories: [{ id: 1, name: "Camping" }, { id: 2, name: "Trekking" }] })} />)
     await screen.findByText("Cerro Arequita")
     expect(screen.getByRole("link", { name: /Trekking/ }).getAttribute("href")).toBe("/lugares/trekking/lavalleja")
-    expect(screen.getByRole("link", { name: "Lavalleja" }).getAttribute("href")).toBe("/lugares/lavalleja")
+    expect(screen.getAllByRole("link", { name: "Lavalleja" })[0].getAttribute("href")).toBe("/lugares/lavalleja")
   })
 
   it("muestra los cercanos del lugar", async () => {
