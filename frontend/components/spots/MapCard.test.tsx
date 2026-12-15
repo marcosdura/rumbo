@@ -33,10 +33,10 @@ describe("MapCard", () => {
     expect(container.innerHTML).toBe("")
   })
 
-  it("cerca del lugar, sin robarle la rueda a la página, y Cómo llegar a las coordenadas", () => {
+  it("con la zona alrededor a la vista, sin robarle la rueda a la página, y Cómo llegar a las coordenadas", () => {
     render(<MapCard lat={-34.9} lng={-54.95} name="Cascada" />)
     const map = screen.getByTestId("map")
-    expect(map.dataset.zoom).toBe("13")
+    expect(map.dataset.zoom).toBe("11")
     expect(map.dataset.wheel).toBe("false")
     expect(screen.getByRole("link", { name: /Cómo llegar/ }).getAttribute("href"))
       .toBe("https://www.google.com/maps/dir/?api=1&destination=-34.9,-54.95")

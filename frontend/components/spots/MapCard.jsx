@@ -109,7 +109,7 @@ function MapCard({ lat, lng, name }) {
       >
         <MapContainer
           center={position}
-          zoom={13}
+          zoom={11}
           style={{ height: "100%", width: "100%" }}
           // La rueda del mouse baja por la página: con true hacía zoom en el
           // mapa al pasar por encima. Quedan los botones + / −.
