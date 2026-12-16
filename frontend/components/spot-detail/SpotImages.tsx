@@ -77,7 +77,9 @@ function Photo({ img, index, sizes, borderRadius = 14, name, onOpen, deferred = 
 const MAIN_SIZES = "(max-width: 640px) 100vw, 50vw"
 const THUMB_SIZES = "(max-width: 640px) 50vw, 25vw"
 
-function SpotImages({ images = [], name }: { images?: SpotPhoto[]; name: string }) {
+// aside: lo que va al lado cuando hay una sola foto (sola a todo el ancho se
+// estiraba y se veía mal).
+function SpotImages({ images = [], name, aside }: { images?: SpotPhoto[]; name: string; aside?: ReactNode }) {
   const [galleryIndex, setGalleryIndex] = useState<number | null>(null)
   // Las miniaturas se piden cuando terminó la principal (antes competían con
   // ella y llegaban antes: la principal aparecía última).
@@ -129,7 +131,13 @@ function SpotImages({ images = [], name }: { images?: SpotPhoto[]; name: string 
         }
       `}</style>
 
-      {count === 1 && photo(images[0], 0, "100vw", 18, { className: "spot-img-single" })}
+      {count === 1 && !aside && photo(images[0], 0, "100vw", 18, { className: "spot-img-single" })}
+      {count === 1 && aside && (
+        <div className="spot-img-grid-2">
+          {photo(images[0], 0, MAIN_SIZES, 18)}
+          {aside}
+        </div>
+      )}
 
       {count === 2 && (
         <div className="spot-img-grid-2">

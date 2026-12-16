@@ -8,7 +8,8 @@
 // aparece igual que a todos, pero las suyas se publican en el momento.
 //
 // Sin fotos va donde iría la galería (un recuadro que lo dice); con fotos,
-// una fila debajo de la galería.
+// una fila debajo de la galería. Con una sola foto, en la compu, va al lado
+// de ella como una segunda foto gris (variant "tile").
 import { useState, type ReactNode } from "react"
 import { createPortal } from "react-dom"
 import Link from "next/link"
@@ -40,6 +41,7 @@ type Props = {
   onPublished?: () => void
   // Vista previa del dueño o del admin: solo el aviso de que no tiene.
   preview?: boolean
+  variant?: "row" | "tile"
 }
 
 const box = {
@@ -63,7 +65,7 @@ const text = { fontSize: 15, color: "var(--muted-strong)", margin: 0, lineHeight
 const small = { fontSize: 13, color: "var(--muted-strong)", margin: 0, lineHeight: 1.5 }
 const waiting = { color: "#78590a" }
 
-export default function CommunityPhotos({ spotId, name, photoCount, openToPhotos, proposal, slots, isOwner, isAdmin = false, onPublished, preview = false }: Props) {
+export default function CommunityPhotos({ spotId, name, photoCount, openToPhotos, proposal, slots, isOwner, isAdmin = false, onPublished, preview = false, variant = "row" }: Props) {
   const { data: session } = useSession()
   const token = session?.id_token
   const [showAuth, setShowAuth] = useState(false)
@@ -108,6 +110,63 @@ export default function CommunityPhotos({ spotId, name, photoCount, openToPhotos
     }
   }
 
+  // Los modales van al body: el recuadro está dentro de la animación de
+  // entrada (fade-up, con transform), que encierra a lo position: fixed y
+  // dejaba el modal recortado adentro.
+  const modals = (
+    <>
+      <ConfirmModal
+        open={open}
+        title={`Fotos de ${name}`}
+        confirmLabel={files.length > 1 ? `Subir ${files.length} fotos` : "Subir foto"}
+        confirmVariant="primary"
+        loading={sending}
+        loadingLabel="Subiendo..."
+        error={error}
+        onCancel={() => setOpen(false)}
+        onConfirm={send}
+      >
+        <p style={{ fontSize: 14, color: "#4a4a46", lineHeight: 1.6, margin: "8px 0 12px", textAlign: "left" }}>
+          Podés subir hasta {free} {free === 1 ? "foto" : "fotos"} del lugar.{" "}
+          {isAdmin ? "Se publican en el momento." : "Pasan por revisión antes de publicarse; mientras tanto nadie más puede mandar otras."}
+        </p>
+        <input type="file" accept="image/*" multiple={free > 1} aria-label="Elegir fotos" onChange={e => pick(e.target.files)} />
+        {files.length > 0 && (
+          <p style={{ fontSize: 13, color: "var(--muted-strong)", margin: "10px 0 0", textAlign: "left" }}>
+            {files.map(f => f.name).join(", ")}
+          </p>
+        )}
+      </ConfirmModal>
+      {showAuth && <AuthModal onClose={() => setShowAuth(false)} reason="subir fotos" />}
+    </>
+  )
+  const portal = (open || showAuth) && createPortal(modals, document.body)
+
+  // La zona gris al lado de la única foto. Siempre ocupa su lugar (sin ella la
+  // foto se estira); el "+" va solo si quien mira puede sumar fotos.
+  if (variant === "tile") {
+    const plus = <><span aria-hidden className="spot-add-photo-plus">+</span>Agregar fotos</>
+    const mine = isOwner && !(isAdmin && openToPhotos)
+    if (mine && !preview) return <Link href={`/dashboard/spots/${spotId}`} className="spot-add-photo img-zoom">{plus}</Link>
+    const reviewing = !isAdmin && (sent || proposal === "mine")
+    if (!preview && openToPhotos && !sent && !reviewing && (isAdmin || proposal === null) && free > 0) {
+      return (
+        <>
+          <button type="button" className="spot-add-photo img-zoom" onClick={start}>{plus}</button>
+          {portal}
+        </>
+      )
+    }
+    return (
+      <div className="spot-add-photo" role={sent ? "status" : undefined}>
+        {sent && isAdmin ? "✓ Listo, las fotos ya están publicadas."
+          : reviewing ? "⏳ ¡Gracias! Tus fotos están en revisión."
+          : openToPhotos && proposal === "other" ? "Hay más fotos en revisión."
+          : "Por ahora hay una sola foto."}
+      </div>
+    )
+  }
+
   // Qué se muestra: el texto y, si corresponde, la acción.
   let message: string | null = null
   let action: ReactNode = null
@@ -141,38 +200,6 @@ export default function CommunityPhotos({ spotId, name, photoCount, openToPhotos
       </button>
     )
   }
-
-  // Los modales van al body: el recuadro está dentro de la animación de
-  // entrada (fade-up, con transform), que encierra a lo position: fixed y
-  // dejaba el modal recortado adentro.
-  const modals = (
-    <>
-      <ConfirmModal
-        open={open}
-        title={`Fotos de ${name}`}
-        confirmLabel={files.length > 1 ? `Subir ${files.length} fotos` : "Subir foto"}
-        confirmVariant="primary"
-        loading={sending}
-        loadingLabel="Subiendo..."
-        error={error}
-        onCancel={() => setOpen(false)}
-        onConfirm={send}
-      >
-        <p style={{ fontSize: 14, color: "#4a4a46", lineHeight: 1.6, margin: "8px 0 12px", textAlign: "left" }}>
-          Podés subir hasta {free} {free === 1 ? "foto" : "fotos"} del lugar.{" "}
-          {isAdmin ? "Se publican en el momento." : "Pasan por revisión antes de publicarse; mientras tanto nadie más puede mandar otras."}
-        </p>
-        <input type="file" accept="image/*" multiple={free > 1} aria-label="Elegir fotos" onChange={e => pick(e.target.files)} />
-        {files.length > 0 && (
-          <p style={{ fontSize: 13, color: "var(--muted-strong)", margin: "10px 0 0", textAlign: "left" }}>
-            {files.map(f => f.name).join(", ")}
-          </p>
-        )}
-      </ConfirmModal>
-      {showAuth && <AuthModal onClose={() => setShowAuth(false)} reason="subir fotos" />}
-    </>
-  )
-  const portal = (open || showAuth) && createPortal(modals, document.body)
 
   if (empty) {
     return (

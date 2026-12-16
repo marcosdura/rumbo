@@ -158,6 +158,15 @@ function SpotDetail({ spot, preview = false }: { spot: SpotPageData; preview?: b
     </div>
   )
   const offSeason = offSeasonNotice(spot)
+  const photoCount = spot.images?.length ?? 0
+  const communityPhotos = (variant: "row" | "tile") => (
+    <CommunityPhotos
+      variant={variant}
+      spotId={spot.id} name={spot.name} photoCount={photoCount} openToPhotos={openToPhotos}
+      proposal={viewer.photo_proposal} slots={viewer.photo_slots} isOwner={viewer.is_owner} preview={preview}
+      isAdmin={viewer.is_admin} onPublished={() => router.refresh()}
+    />
+  )
 
   const stayCards: Record<string, ReactNode> = {
     // Con camping entre sus actividades alcanza: los importados no tienen
@@ -280,15 +289,12 @@ function SpotDetail({ spot, preview = false }: { spot: SpotPageData; preview?: b
             <div className="fade-up fade-up-2 spot-photos-block" style={{ marginBottom: spot.is_public != null ? 12 : 36 }}>
               {hasPhotos && (
                 <div className="spot-desktop-only">
-                  <SpotImages images={spot.images} name={spot.name} />
+                  <SpotImages images={spot.images} name={spot.name} aside={photoCount === 1 ? communityPhotos("tile") : undefined} />
                 </div>
               )}
-              <div className="spot-community-photos">
-                <CommunityPhotos
-                  spotId={spot.id} name={spot.name} photoCount={spot.images?.length ?? 0} openToPhotos={openToPhotos}
-                  proposal={viewer.photo_proposal} slots={viewer.photo_slots} isOwner={viewer.is_owner} preview={preview}
-                  isAdmin={viewer.is_admin} onPublished={() => router.refresh()}
-                />
+              {/* Con una sola foto, en la compu ya está la zona gris al lado. */}
+              <div className={`spot-community-photos${photoCount === 1 ? " is-single" : ""}`}>
+                {communityPhotos("row")}
               </div>
             </div>
 

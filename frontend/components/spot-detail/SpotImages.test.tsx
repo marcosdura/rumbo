@@ -31,6 +31,14 @@ describe("SpotImages", () => {
     expect(screen.getByAltText("Cascada 1")).toBe(before)
   })
 
+  it("con una sola foto, al lado va la zona para agregar; con más, no", () => {
+    const Images = SpotImages as unknown as (p: { images: typeof images; name: string; aside: React.ReactNode }) => React.ReactElement
+    const { rerender } = render(<Images images={images.slice(0, 1)} name="Cascada" aside={<button>Agregar fotos</button>} />)
+    expect(screen.getByRole("button", { name: "Agregar fotos" }).parentElement?.className).toBe("spot-img-grid-2")
+    rerender(<Images images={images.slice(0, 2)} name="Cascada" aside={<button>Agregar fotos</button>} />)
+    expect(screen.queryByRole("button")).toBeNull()
+  })
+
   it("sin fotos no muestra nada", () => {
     const { container } = render(<SpotImages images={[]} name="Cascada" />)
     expect(container.innerHTML).toBe("")

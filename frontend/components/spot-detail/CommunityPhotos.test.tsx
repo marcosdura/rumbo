@@ -132,6 +132,34 @@ describe("El admin en un lugar suyo (sin dueño)", () => {
   })
 })
 
+describe("La zona gris al lado de la única foto", () => {
+  const tile = { ...props, photoCount: 1, variant: "tile" as const }
+
+  it("sin dueño, abre el mismo formulario y después avisa que están en revisión", async () => {
+    render(<CommunityPhotos {...tile} />)
+    fireEvent.click(screen.getByRole("button", { name: "Agregar fotos" }))
+    fireEvent.change(screen.getByLabelText("Elegir fotos"), { target: { files: files(1) } })
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Subir foto" })) })
+    expect(posted).toHaveLength(1)
+    expect(screen.getByRole("status").textContent).toContain("en revisión")
+    expect(screen.queryByRole("button")).toBeNull()
+  })
+
+  it("al dueño lo lleva a su panel", () => {
+    render(<CommunityPhotos {...tile} openToPhotos={false} isOwner />)
+    expect(screen.getByRole("link", { name: "Agregar fotos" }).getAttribute("href")).toBe("/dashboard/spots/7")
+  })
+
+  it("si quien mira no puede sumar, ocupa el lugar sin el +", () => {
+    const { rerender } = render(<CommunityPhotos {...tile} openToPhotos={false} />)
+    expect(screen.getByText("Por ahora hay una sola foto.")).toBeTruthy()
+    rerender(<CommunityPhotos {...tile} proposal="other" />)
+    expect(screen.getByText("Hay más fotos en revisión.")).toBeTruthy()
+    rerender(<CommunityPhotos {...tile} preview />)
+    expect(screen.queryByRole("button")).toBeNull()
+  })
+})
+
 it("en la vista previa, solo el aviso de que no tiene", () => {
   render(<CommunityPhotos {...props} preview />)
   expect(screen.getByText("Todavía no tiene fotos.")).toBeTruthy()
