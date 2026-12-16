@@ -275,3 +275,56 @@ def test_sugerir_un_cambio_le_llega_al_duenio(client, db, make_spot):
 
 def test_sobre_una_resenia_no_se_sugieren_cambios(client, review):
     assert report(client, "review", review.id, "suggest_change", "x").status_code == 422
+
+
+# -------- Falta un dato / Un dato está mal: elegidos de una lista --------
+
+DUCHA = {"key": "amenity:Ducha", "group": "Camping", "label": "Ducha"}
+PRECIO = {"key": "price", "group": "General", "label": "Precio", "current": "$500 / noche", "value": "$700"}
+
+
+def report_info(client, spot_id, reason, items=(), comment=None, user=REPORTER, kind="spot"):
+    return client.post("/reports", headers=as_user(user), json={
+        "target_kind": kind, "target_id": spot_id, "reason": reason, "items": list(items), "comment": comment})
+
+
+def test_los_datos_marcados_le_llegan_al_admin_y_al_duenio(client, db, make_spot):
+    from models import Notification
+    spot = make_spot()
+    assert report_info(client, spot.id, "missing_info", [DUCHA], "Hay canoas").status_code == 201
+    assert report_info(client, spot.id, "wrong_info", [PRECIO, DUCHA]).status_code == 201, "son dos cosas distintas"
+    [group] = queue(client)
+    assert [[i["label"] for i in r["items"]] for r in group["reports"]] == [["Ducha"], ["Precio", "Ducha"]]
+    assert [r["reason_label"] for r in error_reports(client, spot.id).json()] == ["Falta un dato", "Un dato está mal"]
+    avisos = [(n.title, n.body) for n in db.query(Notification).filter_by(user_email=OWNER).order_by(Notification.id)]
+    assert avisos == [
+        (f"Avisaron que falta un dato en {spot.name}", "Ducha · «Hay canoas»"),
+        (f"Avisaron que un dato está mal en {spot.name}", "Precio: figura «$500 / noche», sería «$700», Ducha (no hay)"),
+    ]
+
+
+def test_un_aviso_abierto_de_datos_de_cada_tipo(client, make_spot):
+    spot = make_spot()
+    assert report(client, "spot", spot.id, "closed").status_code == 201
+    assert report_info(client, spot.id, "missing_info", [DUCHA]).status_code == 201
+    assert report_info(client, spot.id, "missing_info", [DUCHA]).status_code == 409
+    assert report(client, "spot", spot.id, "spam").status_code == 409
+
+
+def test_hay_que_marcar_o_escribir_algo(client, make_spot, review):
+    spot = make_spot(name="Otro lugar")
+    assert report_info(client, spot.id, "missing_info").status_code == 422
+    assert report_info(client, spot.id, "missing_info", comment="Hay canoas").status_code == 201
+    assert report_info(client, review.id, "wrong_info", [DUCHA], kind="review").status_code == 422
+
+
+def test_los_datos_solo_van_en_los_avisos_de_datos(client, db, make_spot):
+    spot = make_spot()
+    assert report_info(client, spot.id, "closed", [DUCHA]).status_code == 201
+    assert db.query(Report).one().items is None
+
+
+def test_la_descripcion_y_la_ubicacion_no_se_repiten_en_el_aviso():
+    from reports import item_text
+    item = {"label": "Ubicación en el mapa", "current": "ver la página", "value": None}
+    assert item_text("wrong_info", item) == "Ubicación en el mapa: está mal"

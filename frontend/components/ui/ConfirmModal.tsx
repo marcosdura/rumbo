@@ -16,7 +16,8 @@ type Props = {
   open: boolean
   title: string
   message?: string
-  confirmLabel?: string
+  // null: sin botón de confirmar (un menú de opciones).
+  confirmLabel?: string | null
   cancelLabel?: string
   confirmPhrase?: string
   error?: string | null
@@ -25,6 +26,9 @@ type Props = {
   // "danger" (rojo) para borrar; "primary" (verde) para confirmar algo que
   // no destruye nada, como guardar con aviso de revisión.
   confirmVariant?: "danger" | "primary"
+  // Más ancho y con el contenido desplazable (los botones quedan siempre a
+  // la vista): para formularios largos.
+  wide?: boolean
   // Contenido extra debajo de message, para cuando un texto plano no alcanza.
   children?: ReactNode
   onConfirm: () => void
@@ -42,6 +46,7 @@ export default function ConfirmModal({
   loading = false,
   loadingLabel = "Eliminando...",
   confirmVariant = "danger",
+  wide = false,
   children,
   onConfirm,
   onCancel,
@@ -82,6 +87,8 @@ export default function ConfirmModal({
           padding: 26px; width: 100%; max-width: 400px;
           font-family: var(--font-dm-sans), sans-serif;
         }
+        .confirm-modal.wide { max-width: 600px; max-height: calc(100dvh - 32px); display: flex; flex-direction: column; box-sizing: border-box; }
+        .confirm-modal.wide .confirm-modal-body { overflow-y: auto; min-height: 0; margin: 0 -26px; padding: 0 26px; overscroll-behavior: contain; }
         .confirm-modal-input {
           width: 100%; box-sizing: border-box;
           padding: 10px 14px; border-radius: 10px;
@@ -109,7 +116,7 @@ export default function ConfirmModal({
 
       <div
         ref={panelRef}
-        className="confirm-modal"
+        className={`confirm-modal${wide ? " wide" : ""}`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-modal-title"
@@ -126,7 +133,7 @@ export default function ConfirmModal({
           </p>
         )}
 
-        {children}
+        {wide ? <div className="confirm-modal-body">{children}</div> : children}
 
         {confirmPhrase && (
           <>
@@ -160,14 +167,14 @@ export default function ConfirmModal({
           <button className="confirm-modal-cancel-btn" onClick={onCancel} disabled={loading}>
             {cancelLabel}
           </button>
-          <button
+          {confirmLabel !== null && <button
             className={`confirm-modal-confirm-btn${confirmVariant === "primary" ? " primary" : ""}`}
             onClick={onConfirm}
             disabled={confirmDisabled}
             style={phraseOk ? undefined : { background: "#d1cdc7", color: "var(--muted)" }}
           >
             {loading ? loadingLabel : confirmLabel}
-          </button>
+          </button>}
         </div>
       </div>
     </div>

@@ -36,4 +36,14 @@ describe("Avisos de errores en el panel del dueño", () => {
     expect(screen.getByText("⚑ Avisaron un error en tu lugar")).toBeTruthy()
     expect(screen.queryByText(/Cerró en 2025/)).toBeNull()
   })
+  it("los datos marcados en la lista, uno por uno; que falte algo no es un error", async () => {
+    reports = [{ id: 3, reason: "missing_info", reason_label: "Falta un dato", comment: null, created_at: null, items: [
+      { key: "amenity:Ducha", group: "Camping", label: "Ducha" }, { key: "price", group: "General", label: "Precio", value: "$700" },
+    ] }]
+    render(<ErrorReportsBanner spotId={7} token="t" />)
+    expect(await screen.findByText("⚑ Sugirieron un cambio en tu lugar")).toBeTruthy()
+    expect(screen.getByText("Ducha")).toBeTruthy()
+    expect(screen.getByText("Precio: $700")).toBeTruthy()
+    expect(screen.getByRole("button", { name: "✓ Ya lo cambié" })).toBeTruthy()
+  })
 })

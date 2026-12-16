@@ -26,8 +26,9 @@ export function currentPage(): string {
   return `${window.location.pathname}${window.location.search}`.slice(0, 500)
 }
 
-export default function BugReportButton({ children = "🐞 Reportar un problema", className, style, onOpen }: Props) {
-  const [open, setOpen] = useState(false)
+// El formulario, sin el botón (lo abre también "Sugerir un cambio o avisar
+// un error" de un lugar).
+export function BugReportModal({ onClose }: { onClose: () => void }) {
   // Si quien avisó tiene cuenta (se sabe al enviar): se le avisa cuando esté.
   const [withAccount, setWithAccount] = useState(false)
   const [text, setText] = useState("")
@@ -39,7 +40,6 @@ export default function BugReportButton({ children = "🐞 Reportar un problema"
     setText("")
     setError(null)
     setSent(false)
-    setOpen(true)
   }
 
   async function send() {
@@ -69,7 +69,7 @@ export default function BugReportButton({ children = "🐞 Reportar un problema"
 
   const modal = (
     <ConfirmModal
-      open={open}
+      open
       title={sent ? "¡Gracias por avisar!" : "Reportar un problema"}
       confirmLabel={sent ? "Reportar otro" : "Enviar"}
       cancelLabel={sent ? "Cerrar" : "Cancelar"}
@@ -77,7 +77,7 @@ export default function BugReportButton({ children = "🐞 Reportar un problema"
       loading={sending}
       loadingLabel="Enviando..."
       error={error}
-      onCancel={() => setOpen(false)}
+      onCancel={onClose}
       onConfirm={sent ? start : send}
     >
       {sent ? (
@@ -108,12 +108,17 @@ export default function BugReportButton({ children = "🐞 Reportar un problema"
     </ConfirmModal>
   )
 
+  // Al body: el botón puede estar dentro de algo con transform (las
+  // animaciones de entrada), que dejaba el modal recortado adentro.
+  return createPortal(modal, document.body)
+}
+
+export default function BugReportButton({ children = "🐞 Reportar un problema", className, style, onOpen }: Props) {
+  const [open, setOpen] = useState(false)
   return (
     <>
-      <button type="button" className={className} style={style} onClick={() => { onOpen?.(); start() }}>{children}</button>
-      {/* Al body: el botón puede estar dentro de algo con transform (las
-          animaciones de entrada), que dejaba el modal recortado adentro. */}
-      {open && createPortal(modal, document.body)}
+      <button type="button" className={className} style={style} onClick={() => { onOpen?.(); setOpen(true) }}>{children}</button>
+      {open && <BugReportModal onClose={() => setOpen(false)} />}
     </>
   )
 }

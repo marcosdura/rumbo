@@ -17,14 +17,16 @@ router = APIRouter(tags=["reports"])
 
 @router.get("/reports/reasons")
 def report_reasons():
-    """Los motivos para elegir, en el orden en que se muestran."""
-    return [{"value": k, "label": v} for k, v in reports.REASONS.items()]
+    """Los motivos para elegir, en el orden en que se muestran (los de datos
+    tienen su propio formulario)."""
+    return [{"value": k, "label": v} for k, v in reports.REASONS.items() if k not in reports.INFO_REASONS]
 
 
 @router.post("/reports", status_code=201)
 @limiter.limit("10/minute")
 def create_report(request: Request, body: ReportCreate, db: Session = Depends(get_db), user: dict = Depends(get_current_user_required)):
-    reports.create_report(db, user, body.target_kind, body.target_id, body.reason, body.comment)
+    reports.create_report(db, user, body.target_kind, body.target_id, body.reason, body.comment,
+                          [i.model_dump() for i in body.items])
     # Quien reporta solo ve un "gracias": no se le expone qué decide el admin.
     return {"ok": True}
 
@@ -54,6 +56,7 @@ def list_open_reports(db: Session = Depends(get_db), admin: dict = Depends(get_c
                     "reason": i.reason,
                     "reason_label": reports.REASONS[i.reason],
                     "comment": i.comment,
+                    "items": i.items or [],
                     "reporter_email": i.reporter_email,
                     "created_at": i.created_at.isoformat() if i.created_at else None,
                 }

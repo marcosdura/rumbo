@@ -3,8 +3,8 @@ contenido ofensivo, spam, fotos que no corresponden, un lugar que cerró).
 
 - Se reportan spots y reseñas (las escuelas de surf y los servicios de
   kayak son spots).
-- Solo con sesión; un reporte abierto por persona y cosa reportada; no se
-  reporta lo propio.
+- Solo con sesión; un reporte abierto por persona y cosa reportada (más uno
+  de datos que faltan y uno de datos que están mal); no se reporta lo propio.
 - Nada se oculta por cantidad de reportes: los reportes solo avisan y
   siempre decide el admin (si no, un grupo podría bajar un lugar ajeno
   reportándolo entre todos).
@@ -28,6 +28,9 @@ from spot_changes import reject_spot
 from notifications import notify, notify_admin
 
 REASONS = {
+    # Solo para lugares, con los datos elegidos de una lista (items).
+    "missing_info": "Falta un dato",
+    "wrong_info": "Un dato está mal",
     # Solo para lugares: no hay un error, pero se puede mejorar o actualizar.
     "suggest_change": "Sugerir un cambio",
     "false_info": "Información falsa o engañosa",
@@ -38,8 +41,12 @@ REASONS = {
     "other": "Otro",
 }
 
+# Datos que faltan o están mal: cada uno se puede avisar aunque la misma
+# persona ya tenga otro aviso abierto del lugar (son cosas distintas).
+INFO_REASONS = {"missing_info", "wrong_info"}
+
 # Lo que el dueño de un lugar puede corregir (y le llega).
-OWNER_REASONS = {"suggest_change", "false_info", "wrong_photos", "closed", "other"}
+OWNER_REASONS = INFO_REASONS | {"suggest_change", "false_info", "wrong_photos", "closed", "other"}
 
 REVIEW_KINDS = {"review": Review}
 TARGET_KINDS = {"spot", *REVIEW_KINDS}
@@ -74,12 +81,43 @@ def is_own(db: Session, kind: str, target, email: str) -> bool:
     return bool(user and user.email == email)
 
 
-def create_report(db: Session, user: dict, kind: str, target_id: int, reason: str, comment: str | None) -> Report:
+# La descripción y la ubicación: figuran, pero no se repiten en el aviso.
+SEEN = "ver la página"
+
+
+def item_text(reason: str, item: dict) -> str:
+    """Un dato marcado, en palabras (igual que itemText de
+    frontend/lib/spotReport.ts)."""
+    label, current, value = item["label"], item.get("current"), item.get("value")
+    if reason == "missing_info":
+        return f"{label}: {value}" if value else label
+    if not current:
+        return f"{label} (no hay)"
+    if current == SEEN:
+        return f"{label}: está mal" + (f", sería «{value}»" if value else "")
+    return f"{label}: figura «{current}»" + (f", sería «{value}»" if value else "")
+
+
+def summary(report: Report) -> str:
+    """Los datos marcados y lo escrito, para el aviso al dueño."""
+    parts = [", ".join(item_text(report.reason, i) for i in report.items or [])]
+    if report.comment:
+        parts.append(f"«{report.comment}»")
+    text = " · ".join(p for p in parts if p)
+    return text if len(text) <= 300 else text[:299].rstrip() + "…"
+
+
+def create_report(db: Session, user: dict, kind: str, target_id: int, reason: str, comment: str | None, items: list[dict] | None = None) -> Report:
     if kind not in TARGET_KINDS:
         raise HTTPException(status_code=422, detail="Tipo de reporte desconocido")
     if reason not in REASONS:
         raise HTTPException(status_code=422, detail="Motivo desconocido")
     comment = (comment or "").strip() or None
+    info = reason in INFO_REASONS
+    if info and kind != "spot":
+        raise HTTPException(status_code=422, detail="Los datos son de un lugar.")
+    if info and not items and not comment:
+        raise HTTPException(status_code=422, detail="Marcá al menos un dato o contanos cuál es.")
     if reason == "suggest_change" and kind != "spot":
         raise HTTPException(status_code=422, detail="Los cambios se sugieren sobre un lugar.")
     if reason == "suggest_change" and not comment:
@@ -96,24 +134,26 @@ def create_report(db: Session, user: dict, kind: str, target_id: int, reason: st
     if is_own(db, kind, target, email):
         raise HTTPException(status_code=400, detail="No podés reportar algo tuyo.")
 
-    existing = (
-        db.query(Report)
-        .filter_by(reporter_email=email, target_kind=kind, target_id=target_id, status="open")
-        .first()
-    )
-    if existing:
-        raise HTTPException(status_code=409, detail="Ya lo reportaste: lo estamos revisando.")
+    existing = db.query(Report).filter_by(reporter_email=email, target_kind=kind, target_id=target_id, status="open")
+    existing = existing.filter(Report.reason == reason) if info else existing.filter(Report.reason.notin_(INFO_REASONS))
+    if existing.first():
+        raise HTTPException(status_code=409, detail=(
+            "Ya nos avisaste de esto en este lugar: lo estamos revisando." if info else "Ya lo reportaste: lo estamos revisando."))
 
     report = Report(
         target_kind=kind, target_id=target_id, spot_id=spot.id,
-        reporter_email=email, reason=reason, comment=comment, status="open",
+        reporter_email=email, reason=reason, comment=comment, items=(items or None) if info else None, status="open",
     )
     db.add(report)
     notify_admin(db, "admin_report", "Sugieren un cambio" if reason == "suggest_change" else f"Reporte nuevo: {REASONS[reason]}", body=f"en {spot.name}")
     if kind == "spot" and reason in OWNER_REASONS and has_owner(spot):
         suggestion = reason == "suggest_change"
-        body = f"«{comment}»" if suggestion else REASONS[reason] + (f": «{comment}»" if comment else "")
-        notify(db, spot.owner_email, "spot_error_reported", f"{'Sugirieron un cambio' if suggestion else 'Avisaron un error'} en {spot.name}",
+        if info:
+            title, body = {"missing_info": "Avisaron que falta un dato", "wrong_info": "Avisaron que un dato está mal"}[reason], summary(report)
+        else:
+            title = "Sugirieron un cambio" if suggestion else "Avisaron un error"
+            body = f"«{comment}»" if suggestion else REASONS[reason] + (f": «{comment}»" if comment else "")
+        notify(db, spot.owner_email, "spot_error_reported", f"{title} en {spot.name}",
                body=body, link=f"/dashboard/spots/{spot.id}")
     db.commit()
     return report
@@ -129,7 +169,7 @@ def owner_reports(db: Session, spot: SpotDB) -> list[dict]:
         .order_by(Report.created_at.asc(), Report.id).all()
     )
     return [{
-        "id": r.id, "reason": r.reason, "reason_label": REASONS[r.reason], "comment": r.comment,
+        "id": r.id, "reason": r.reason, "reason_label": REASONS[r.reason], "comment": r.comment, "items": r.items or [],
         "created_at": r.created_at.isoformat() if r.created_at else None,
     } for r in rows]
 

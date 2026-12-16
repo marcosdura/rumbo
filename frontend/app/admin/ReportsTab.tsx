@@ -3,6 +3,8 @@
 import { useState } from "react"
 import Pill from "@/components/ui/Pill"
 import ConfirmModal from "@/components/ui/ConfirmModal"
+import ReportItems from "@/components/ui/ReportItems"
+import type { ReportItem } from "@/lib/spotReport"
 import { api, ApiError } from "@/lib/api"
 import { label as labelStyle, input as inputStyle } from "@/lib/theme"
 
@@ -20,7 +22,7 @@ export type ReportGroup = {
   }
   actions: ("dismiss" | "delete" | "unpublish")[]
   count: number
-  reports: { id: number; reason: string; reason_label: string; comment: string | null; reporter_email: string; created_at: string | null }[]
+  reports: { id: number; reason: string; reason_label: string; comment: string | null; items?: ReportItem[]; reporter_email: string; created_at: string | null }[]
 }
 
 export const groupKey = (g: Pick<ReportGroup, "target_kind" | "target_id">) => `${g.target_kind}-${g.target_id}`
@@ -161,9 +163,10 @@ export default function ReportsTab({ groups, loadError, loading, token, onResolv
                   {g.reports.map(r => (
                     <li key={r.id} style={{ fontSize: 12, color: "#3d3d3a", lineHeight: 1.5 }}>
                       <strong>{r.reason_label}</strong>
-                      {r.comment && <> — «{r.comment}»</>}
+                      <ReportItems reason={r.reason} items={r.items} />
+                      {r.comment && <>{!r.items?.length && " — "}«{r.comment}»</>}
                       <span style={{ color: "var(--muted)" }}>
-                        {" "}· {r.reporter_email}
+                        {r.items?.length && !r.comment ? "" : " · "}{r.reporter_email}
                         {r.created_at && ` · ${new Date(r.created_at).toLocaleDateString("es-UY")}`}
                       </span>
                     </li>

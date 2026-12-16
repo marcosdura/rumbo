@@ -79,17 +79,6 @@ describe("ReportButton", () => {
     await waitFor(() => expect(screen.queryByText("✓ Gracias, lo vamos a revisar")).toBeNull())
   })
 
-  it("en un lugar se puede sugerir un cambio, diciendo cuál", async () => {
-    render(<ReportButton targetKind="spot" targetId={3} what="este lugar" label="Sugerir" />)
-    fireEvent.click(screen.getByRole("button", { name: "Sugerir" }))
-    fireEvent.click(await screen.findByLabelText("Sugerir un cambio"))
-    fireEvent.click(screen.getByRole("button", { name: "Enviar sugerencia" }))
-    expect(screen.getByText("Contanos qué cambiarías.")).toBeTruthy()
-    fireEvent.change(screen.getByLabelText(/¿Qué cambiarías\?/), { target: { value: "Abre todo el año" } })
-    fireEvent.click(screen.getByRole("button", { name: "Enviar sugerencia" }))
-    await waitFor(() => expect(posts).toEqual([{ target_kind: "spot", target_id: 3, reason: "suggest_change", comment: "Abre todo el año" }]))
-  })
-
   it("en una reseña no se sugieren cambios", async () => {
     open()
     await screen.findByLabelText("Otro")

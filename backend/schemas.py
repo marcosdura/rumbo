@@ -168,11 +168,25 @@ class ClaimReject(BaseModel):
     reason: str = Field(min_length=1, max_length=500)
 
 
+class ReportItem(BaseModel):
+    """Un dato marcado en la lista (frontend/lib/spotReport.ts)."""
+    # "amenity:Ducha", "trekking.parking", "price"...
+    key: str = Field(min_length=1, max_length=80)
+    # El tipo de lugar del que es: "Camping", "General".
+    group: str = Field(max_length=40)
+    label: str = Field(min_length=1, max_length=80)
+    # Lo que figura hoy (si no es un servicio, que está o no está).
+    current: str | None = Field(default=None, max_length=300)
+    # Lo que debería decir, si quien avisa lo sabe.
+    value: str | None = Field(default=None, max_length=200)
+
+
 class ReportCreate(BaseModel):
     target_kind: str = Field(max_length=20)
     target_id: int
     reason: str = Field(max_length=20)
     comment: str | None = Field(default=None, max_length=500)
+    items: list[ReportItem] = Field(default_factory=list, max_length=100)
 
 
 class ReportResolve(BaseModel):

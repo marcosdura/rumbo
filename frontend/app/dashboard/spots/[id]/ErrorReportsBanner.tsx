@@ -6,9 +6,11 @@
 // en Fotos), lo marca y quien avisó se entera (backend/reports.py,
 // mark_fixed). Quién avisó no se muestra.
 import { useEffect, useState } from "react"
+import ReportItems from "@/components/ui/ReportItems"
 import { api, ApiError } from "@/lib/api"
+import type { ReportItem } from "@/lib/spotReport"
 
-export type ErrorReport = { id: number; reason: string; reason_label: string; comment: string | null; created_at: string | null }
+export type ErrorReport = { id: number; reason: string; reason_label: string; comment: string | null; items?: ReportItem[]; created_at: string | null }
 
 export default function ErrorReportsBanner({ spotId, token }: { spotId: number; token: string | undefined }) {
   const [reports, setReports] = useState<ErrorReport[]>([])
@@ -42,7 +44,9 @@ export default function ErrorReportsBanner({ spotId, token }: { spotId: number; 
 
   if (reports.length === 0) return null
 
-  const suggestions = reports.filter(r => r.reason === "suggest_change").length
+  // Que falte un dato no es un error.
+  const isSuggestion = (r: ErrorReport) => r.reason === "suggest_change" || r.reason === "missing_info"
+  const suggestions = reports.filter(isSuggestion).length
   const n = reports.length
   const title = suggestions === 0 ? (n === 1 ? "Avisaron un error en tu lugar" : `Avisaron ${n} errores en tu lugar`)
     : suggestions === n ? (n === 1 ? "Sugirieron un cambio en tu lugar" : `Sugirieron ${n} cambios en tu lugar`)
@@ -64,14 +68,15 @@ export default function ErrorReportsBanner({ spotId, token }: { spotId: number; 
           <li key={r.id} style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap", background: "#fff", borderRadius: 10, padding: "8px 12px" }}>
             <p style={{ flex: 1, minWidth: 180, fontSize: 13, color: "#1b1b19", margin: 0, lineHeight: 1.5 }}>
               <strong>{r.reason_label}</strong>
-              {r.comment && <> — «{r.comment}»</>}
-              {r.created_at && <span style={{ color: "var(--muted-strong)" }}> · {new Date(r.created_at).toLocaleDateString("es-UY")}</span>}
+              <ReportItems reason={r.reason} items={r.items} />
+              {r.comment && <>{!r.items?.length && " — "}«{r.comment}»</>}
+              {r.created_at && <span style={{ color: "var(--muted-strong)" }}>{r.items?.length && !r.comment ? "" : " · "}{new Date(r.created_at).toLocaleDateString("es-UY")}</span>}
             </p>
             <button type="button" onClick={() => fixed(r)} disabled={busy !== null} className="btn-hover" style={{
               padding: "6px 12px", borderRadius: 10, fontSize: 13, fontWeight: 600, fontFamily: "inherit", cursor: "pointer",
               border: "none", background: "var(--primary)", color: "#fff", opacity: busy === r.id ? 0.6 : 1,
             }}>
-              {busy === r.id ? "Guardando..." : r.reason === "suggest_change" ? "✓ Ya lo cambié" : "✓ Ya lo corregí"}
+              {busy === r.id ? "Guardando..." : isSuggestion(r) ? "✓ Ya lo cambié" : "✓ Ya lo corregí"}
             </button>
           </li>
         ))}

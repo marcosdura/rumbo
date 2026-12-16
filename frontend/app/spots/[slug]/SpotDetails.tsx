@@ -30,7 +30,7 @@ import Pill from "@/components/ui/Pill"
 import ExtraCategories from "@/components/ui/ExtraCategories"
 import { AddButton, EmptySection, OwnerBar, PendingNotice } from "@/components/spot-detail/AddToSpot"
 import { addToSpotUrl } from "@/components/agregar-lugar/prefill"
-import ReportButton from "@/components/ui/ReportButton"
+import SpotReportButton from "@/components/spot-detail/SpotReportButton"
 import OwnerlessNotice from "@/components/spot-detail/OwnerlessNotice"
 import { cameFromRumbo, lastUpdatedLabel, offSeasonNotice } from "@/lib/spotDetail"
 import { activityHref, departmentHref } from "@/lib/places"
@@ -424,9 +424,7 @@ function SpotDetail({ spot, preview = false }: { spot: SpotPageData; preview?: b
                       {lastUpdatedLabel(spot.info_updated_at) ? `${lastUpdatedLabel(spot.info_updated_at)}. ` : ""}Sugerí un cambio o avisá de un error.
                     </p>
                   </div>
-                  <ReportButton targetKind="spot" targetId={spot.id} what="este lugar" label="✏️ Sugerir un cambio o avisar un error"
-                    sentLabel={spot.open_to_photos ? "✓ ¡Gracias! Lo vamos a revisar." : "✓ ¡Gracias! Le avisamos a quien lo administra."}
-                    className="btn-hover spot-report-btn" />
+                  <SpotReportButton spot={spot} className="btn-hover spot-report-btn" />
                 </div>
               )}
 

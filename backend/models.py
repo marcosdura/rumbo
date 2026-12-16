@@ -236,10 +236,11 @@ class Report(Base):
     una escuela/kayak (reports.py). Solo avisa: nada se oculta por cantidad
     de reportes, siempre decide el admin."""
     __tablename__ = "reports"
-    # Un reporte abierto por persona y por cosa reportada.
+    # Un reporte abierto por persona, cosa reportada y motivo (reports.py es
+    # más estricto: solo los de datos se suman a otro).
     __table_args__ = (
         Index(
-            "uq_report_open", "reporter_email", "target_kind", "target_id", unique=True,
+            "uq_report_open", "reporter_email", "target_kind", "target_id", "reason", unique=True,
             postgresql_where=text("status = 'open'"),
             sqlite_where=text("status = 'open'"),
         ),
@@ -254,9 +255,13 @@ class Report(Base):
     # borra sus reportes.
     spot_id        = Column(Integer, ForeignKey("spots.id", ondelete="CASCADE"), nullable=False, index=True)
     reporter_email = Column(String, nullable=False, index=True)
-    # suggest_change | false_info | offensive | spam | wrong_photos | closed | other
+    # missing_info | wrong_info | suggest_change | false_info | offensive | spam
+    # | wrong_photos | closed | other
     reason         = Column(String, nullable=False)
     comment        = Column(String, nullable=True)
+    # missing_info / wrong_info: los datos marcados en la lista
+    # ([{key, group, label, current, value}], schemas.ReportItem).
+    items          = Column(JSON, nullable=True)
     # open | dismissed | actioned
     status         = Column(String, nullable=False, default="open", index=True)
     # Qué hizo el admin: dismissed | unpublished | deleted

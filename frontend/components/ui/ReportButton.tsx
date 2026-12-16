@@ -1,15 +1,16 @@
 "use client"
 
-// "Reportar" algo publicado: un spot o una reseña (backend/reports.py). En un
-// lugar también se sugiere un cambio, sin que haya un error. Sin sesión pide el login; al enviar solo muestra un
-// "gracias" — quien reporta no ve qué decide el admin.
+// "Reportar" una reseña (backend/reports.py). Un lugar tiene su propio
+// formulario (components/spot-detail/SpotReportButton). Sin sesión pide el
+// login; al enviar solo muestra un "gracias" — quien reporta no ve qué
+// decide el admin.
 import { useState, type CSSProperties } from "react"
 import { useSession } from "next-auth/react"
 import ConfirmModal from "@/components/ui/ConfirmModal"
 import AuthModal from "@/components/layout/AuthModal"
 import { api, ApiError } from "@/lib/api"
 
-export type ReportTargetKind = "spot" | "review"
+export type ReportTargetKind = "review"
 
 type Reason = { value: string; label: string }
 
@@ -19,7 +20,7 @@ let reasonsCache: Reason[] | null = null
 interface Props {
   targetKind: ReportTargetKind
   targetId: number
-  // Para el título del modal: "este lugar", "esta reseña"...
+  // Para el título del modal: "esta reseña"...
   what: string
   label?: string
   // Lo que se dice al enviarlo.
@@ -39,10 +40,8 @@ export default function ReportButton({ targetKind, targetId, what, label = "Repo
   const [error, setError] = useState<string | null>(null)
   const [sent, setSent] = useState(false)
 
-  const isSpot = targetKind === "spot"
-  const suggesting = reason === "suggest_change"
-  const needsComment = suggesting || reason === "other"
-  const shownReasons = (reasons ?? []).filter(r => isSpot || r.value !== "suggest_change")
+  const needsComment = reason === "other"
+  const shownReasons = (reasons ?? []).filter(r => r.value !== "suggest_change")
 
   async function openModal() {
     if (!session?.id_token) {
@@ -65,8 +64,7 @@ export default function ReportButton({ targetKind, targetId, what, label = "Repo
   }
 
   async function send() {
-    if (!reason) { setError(isSpot ? "Elegí una opción." : "Elegí un motivo."); return }
-    if (suggesting && !comment.trim()) { setError("Contanos qué cambiarías."); return }
+    if (!reason) { setError("Elegí un motivo."); return }
     if (reason === "other" && !comment.trim()) { setError("Contanos qué pasa."); return }
     setSending(true)
     setError(null)
@@ -97,9 +95,9 @@ export default function ReportButton({ targetKind, targetId, what, label = "Repo
 
       <ConfirmModal
         open={open}
-        title={isSpot ? `Sugerir un cambio o avisar un error en ${what}` : `Reportar ${what}`}
-        confirmLabel={suggesting ? "Enviar sugerencia" : isSpot ? "Enviar aviso" : "Enviar reporte"}
-        confirmVariant={isSpot ? "primary" : "danger"}
+        title={`Reportar ${what}`}
+        confirmLabel="Enviar reporte"
+        confirmVariant="danger"
         cancelLabel="Cancelar"
         loading={sending}
         loadingLabel="Enviando..."
@@ -108,7 +106,7 @@ export default function ReportButton({ targetKind, targetId, what, label = "Repo
         onConfirm={send}
       >
         <fieldset style={{ border: "none", padding: 0, margin: "14px 0 0", display: "flex", flexDirection: "column", gap: 6 }}>
-          <legend style={{ fontSize: 13, color: "#4a4a46", marginBottom: 8 }}>{isSpot ? "¿Qué nos querés contar?" : "¿Qué pasa?"}</legend>
+          <legend style={{ fontSize: 13, color: "#4a4a46", marginBottom: 8 }}>¿Qué pasa?</legend>
           {shownReasons.map(r => (
             <label key={r.value} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 14, color: "#1b1b19", cursor: "pointer" }}>
               <input type="radio" name={`report-reason-${targetKind}-${targetId}`} value={r.value}
@@ -118,21 +116,20 @@ export default function ReportButton({ targetKind, targetId, what, label = "Repo
           ))}
         </fieldset>
         <label htmlFor={`report-comment-${targetKind}-${targetId}`} style={{ display: "block", fontSize: 12, fontWeight: 600, color: "#4a4a46", margin: "14px 0 6px" }}>
-          {suggesting ? "¿Qué cambiarías?" : "Comentario"} {needsComment ? "(obligatorio)" : "(opcional)"}
+          Comentario {needsComment ? "(obligatorio)" : "(opcional)"}
         </label>
         <textarea
           id={`report-comment-${targetKind}-${targetId}`}
           value={comment}
           onChange={e => setComment(e.target.value)}
           maxLength={500}
-          placeholder={suggesting ? "Ej: ahora abre todo el año, sumaron duchas, cambió el precio..." : undefined}
           rows={3}
           className="confirm-modal-input"
           style={{ border: "1px solid var(--border)", resize: "vertical" }}
         />
       </ConfirmModal>
 
-      {showAuth && <AuthModal onClose={() => setShowAuth(false)} reason={isSpot ? "sugerir un cambio o avisar un error" : "reportar"} />}
+      {showAuth && <AuthModal onClose={() => setShowAuth(false)} reason="reportar" />}
     </>
   )
 }
