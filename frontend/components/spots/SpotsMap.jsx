@@ -404,7 +404,7 @@ export default function SpotsMap({ spots, highlightedSpotId, mapExpanded, active
         <OsmTiles />
 
         <ResizeHandler trigger={mapExpanded} />
-        {fitSpots.length > 0 && <FitBounds spots={fitSpots} mapExpanded={mapExpanded} />}
+        {!areas.shown && fitSpots.length > 0 && <FitBounds spots={fitSpots} mapExpanded={mapExpanded} />}
 
         {origin && (
           <>
@@ -430,16 +430,20 @@ export default function SpotsMap({ spots, highlightedSpotId, mapExpanded, active
 
         {areas.shown && <ProtectedAreasLayer areas={areas.list} guide={areas.guide} spots={validSpots} />}
 
-        <ClusteredMarkers
-          spots={validSpots}
-          activeSpotId={activeSpotId}
-          selectedSpotId={selectedSpotId}
-          activeCategory={activeCategory}
-          onHover={handleHover}
-          onLeave={handleLeave}
-          onSelect={handleSelect}
-          onDeselect={handleDeselect}
-        />
+        {/* Con las áreas protegidas a la vista, los lugares se ocultan: se
+            pisaban. Al apagarlas vuelven, con su encuadre. */}
+        {!areas.shown && (
+          <ClusteredMarkers
+            spots={validSpots}
+            activeSpotId={activeSpotId}
+            selectedSpotId={selectedSpotId}
+            activeCategory={activeCategory}
+            onHover={handleHover}
+            onLeave={handleLeave}
+            onSelect={handleSelect}
+            onDeselect={handleDeselect}
+          />
+        )}
       </MapContainer>
       <ProtectedAreasButton state={areas} />
     </>

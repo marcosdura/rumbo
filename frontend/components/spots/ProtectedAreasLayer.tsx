@@ -3,7 +3,7 @@
 // La capa «Áreas protegidas» del mapa del buscador: las zonas pintadas, no
 // como pins (un parque no es un punto), con un arbolito para encontrarlas de
 // lejos: las más chicas no se ven con todo el país en pantalla. Apagada al
-// entrar, para no tapar los lugares.
+// entrar; prendida, SpotsMap oculta los lugares para que no se pisen.
 import L from "leaflet"
 import { useEffect, useMemo, useState } from "react"
 import { Marker, Polygon, Popup, Tooltip, useMap, useMapEvents } from "react-leaflet"
@@ -18,7 +18,8 @@ type MapSpot = { id: number; slug: string; name: string; lat: number; lng: numbe
 
 // De cerca el contorno se ve solo: el arbolito sobra.
 const OUTLINE_ZOOM = 11
-const MAX_NEAR = 3
+// Los lugares no se ven en el mapa con la capa prendida: se listan acá.
+const MAX_NEAR = 5
 
 export function useProtectedAreas() {
   const [on, setOn] = useState(false)
@@ -132,7 +133,7 @@ export function AreaPopup({ area, guide, spots }: { area: ProtectedArea; guide: 
           <ul>
             {near.slice(0, MAX_NEAR).map(s => <li key={s.id}><a href={`/spots/${s.slug}`}>{s.name}</a></li>)}
           </ul>
-          {near.length > MAX_NEAR && <small>y {near.length - MAX_NEAR} más en el mapa</small>}
+          {near.length > MAX_NEAR && <small>y {near.length - MAX_NEAR} más</small>}
         </div>
       )}
       <div className="area-popup-actions">
