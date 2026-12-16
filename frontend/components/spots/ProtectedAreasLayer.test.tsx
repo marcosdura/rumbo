@@ -3,7 +3,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react"
 
 const map = { getZoom: () => 7, fitBounds: vi.fn(), setView: vi.fn(), closePopup: vi.fn() }
 vi.mock("react-leaflet", () => ({
-  Marker: ({ children, title }: { children: React.ReactNode; title: string }) => <div data-testid="tree" title={title}>{children}</div>,
+  Marker: ({ children }: { children: React.ReactNode }) => <div data-testid="tree">{children}</div>,
   Polygon: () => <div data-testid="outline" />,
   Popup: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
   Tooltip: () => null,

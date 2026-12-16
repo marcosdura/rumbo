@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from "react"
 import { Marker, Polygon, Popup, Tooltip, useMap, useMapEvents } from "react-leaflet"
 import { api } from "@/lib/api"
 import type { BlogSummary } from "@/lib/blog"
+import { escapeHtml } from "@/lib/text"
 import {
   AREAS_URL, GUIDE_SLUG, URUGUAY_BOUNDS, guideHref, hectaresLabel, spotsNear, type ProtectedArea,
 } from "@/lib/protectedAreas"
@@ -71,7 +72,12 @@ export function ProtectedAreasButton({ state }: { state: ReturnType<typeof usePr
   )
 }
 
-const treeIcon = L.divIcon({ html: "🌳", className: "area-tree", iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -12] })
+// El nombre va como aria-label y no en `title`: el navegador mostraba además
+// su propio cartelito.
+const treeIcon = (name: string) => L.divIcon({
+  html: `<span role="img" aria-label="${escapeHtml(name)}">🌳</span>`,
+  className: "area-tree", iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -12],
+})
 
 export default function ProtectedAreasLayer({ areas, guide, spots }: { areas: ProtectedArea[]; guide: boolean; spots: MapSpot[] }) {
   const map = useMap()
@@ -93,17 +99,19 @@ export default function ProtectedAreasLayer({ areas, guide, spots }: { areas: Pr
 }
 
 function Area({ area, guide, spots, showTree }: { area: ProtectedArea; guide: boolean; spots: MapSpot[]; showTree: boolean }) {
+  const icon = useMemo(() => treeIcon(area.name), [area.name])
   const popup = <Popup><AreaPopup area={area} guide={guide} spots={spots} /></Popup>
   return (
     <>
       {area.rings && (
         <Polygon positions={area.rings} pathOptions={{ color: "#2d6a4f", weight: 1.5, fillColor: "#40916c", fillOpacity: 0.22, fillRule: "evenodd" }}>
+          <Tooltip sticky direction="top" offset={[0, -10]} opacity={1} className="area-tip">{area.name}</Tooltip>
           {popup}
         </Polygon>
       )}
       {showTree && (
-        <Marker position={[area.lat, area.lng]} icon={treeIcon} title={area.name} alt={area.name} zIndexOffset={500}>
-          <Tooltip direction="top" offset={[0, -12]}>{area.name}</Tooltip>
+        <Marker position={[area.lat, area.lng]} icon={icon} zIndexOffset={500} riseOnHover>
+          <Tooltip direction="top" offset={[0, -16]} opacity={1} className="area-tip">{area.name}</Tooltip>
           {popup}
         </Marker>
       )}
