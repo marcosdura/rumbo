@@ -10,6 +10,7 @@ import 'leaflet.markercluster/dist/MarkerCluster.Default.css';
 import { useEffect, useState, useRef, useMemo, useCallback } from 'react';
 import { CATEGORY_EMOJI } from '@/lib/categories';
 import { escapeHtml } from '@/lib/text';
+import ProtectedAreasLayer, { ProtectedAreasButton, useProtectedAreas } from './ProtectedAreasLayer';
 
 const buildExtraBadges = (extraCategories) => {
   const names = extraCategories || []
@@ -287,6 +288,7 @@ export default function SpotsMap({ spots, highlightedSpotId, mapExpanded, active
   )
 
   const activeSpotId = hoveredSpotId ?? highlightedSpotId
+  const areas = useProtectedAreas()
 
   // El círculo de "cerca de" en su propia capa, dibujada hasta dos mapas más
   // allá de lo que se ve: con la de siempre (un 10 %), al arrastrar se veía
@@ -426,6 +428,8 @@ export default function SpotsMap({ spots, highlightedSpotId, mapExpanded, active
           </>
         )}
 
+        {areas.shown && <ProtectedAreasLayer areas={areas.list} guide={areas.guide} spots={validSpots} />}
+
         <ClusteredMarkers
           spots={validSpots}
           activeSpotId={activeSpotId}
@@ -437,6 +441,7 @@ export default function SpotsMap({ spots, highlightedSpotId, mapExpanded, active
           onDeselect={handleDeselect}
         />
       </MapContainer>
+      <ProtectedAreasButton state={areas} />
     </>
   )
 }

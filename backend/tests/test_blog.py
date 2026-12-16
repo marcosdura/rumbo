@@ -424,3 +424,24 @@ def test_la_lectura_cuenta_la_info_y_las_preguntas(db):
         {"type": "info", "how_to_get": "palabra " * 70},
     ]))
     assert blog.reading_minutes(post) == 2
+
+
+def test_subir_una_nota_en_un_archivo_entra_como_borrador(client, db, make_spot):
+    spot = make_spot(name="Cerro Arequita", slug="cerro-arequita")
+    raw = _post(status="published", featured=True, publish_at="2020-01-01T00:00:00Z",
+                blocks=[{"type": "spot", "spot": "cerro-arequita"}])
+    res = client.post("/admin/blog/import", json=raw, headers=ADMIN_H)
+    assert res.status_code == 201
+    post = res.json()
+    assert (post["status"], post["featured"], post["published_at"]) == ("draft", False, None)
+    assert post["blocks"] == [{"type": "spot", "spot_id": spot.id}]
+    assert client.get("/blog/posts").json() == []
+    # No pisa la que ya está (podría tener cambios a mano).
+    assert client.post("/admin/blog/import", json=raw, headers=ADMIN_H).status_code == 409
+
+
+def test_subir_una_nota_solo_el_admin_y_con_lugares_que_existen(client):
+    assert client.post("/admin/blog/import", json=_post(), headers=as_user("otro@test.com")).status_code == 403
+    res = client.post("/admin/blog/import", json=_post(blocks=[{"type": "spot", "spot": "no-esta"}]), headers=ADMIN_H)
+    assert res.status_code == 422 and "no-esta" in res.json()["detail"]
+    assert client.post("/admin/blog/import", json=_post(blocks="x"), headers=ADMIN_H).status_code == 422

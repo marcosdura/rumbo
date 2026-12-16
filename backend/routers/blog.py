@@ -12,6 +12,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 import blog
+import blog_import
 from auth import get_current_admin_user, get_current_user_required
 from database import get_db
 from limiter import limiter
@@ -231,6 +232,16 @@ def admin_create(request: Request, raw: dict = Body(...), db: Session = Depends(
     blog.sync_spots(db, post)
     db.commit()
     return _editable(db, post)
+
+
+@admin_router.post("/import", status_code=201)
+@limiter.limit("30/minute")
+def admin_import(request: Request, raw: dict = Body(...), db: Session = Depends(get_db)):
+    """Una nota armada en un archivo (el formato de blog_import.py). Entra
+    siempre como borrador, sin destacar ni fecha: se revisa en el editor antes
+    de publicarla. No pisa una que ya existe con el mismo link (409)."""
+    raw = {**blog_import.resolve_spot_slugs(db, raw), "status": "draft", "featured": False, "publish_at": None}
+    return admin_create(request, raw, db)
 
 
 @admin_router.put("/posts/{post_id}")

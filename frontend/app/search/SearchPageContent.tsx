@@ -535,7 +535,7 @@ export default function SearchPage({ initial = null }: { initial?: InitialResult
 
         {/* Mapa */}
         <MapPanel open={mapExpanded} onClose={() => setMapExpanded(false)} className="search-map-panel" label="Mapa de lugares">
-          <div className="map-panel-inner" style={{ height: "100%", borderRadius: 20, overflow: "hidden", border: "1px solid var(--border)", boxShadow: "0 1px 4px rgba(0,0,0,0.06)" }}>
+          <div className="map-panel-inner" style={{ position: "relative", height: "100%", borderRadius: 20, overflow: "hidden", border: "1px solid var(--border)", boxShadow: "0 1px 4px rgba(0,0,0,0.06)" }}>
 
             {!loading && mapSpots.length === 0 && (
               <div style={{

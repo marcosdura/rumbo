@@ -3,7 +3,8 @@
 // Las notas del blog en el panel de admin: borradores y publicadas, la
 // última tocada primero. Cada una abre el editor (/admin/blog/<id>).
 import Link from "next/link"
-import { useEffect, useState } from "react"
+import { useRouter } from "next/navigation"
+import { useEffect, useRef, useState } from "react"
 import BlogImage from "@/components/blog/BlogImage"
 import { api, ApiError } from "@/lib/api"
 import { categoryLabel, publishedLabel } from "@/lib/blog"
@@ -13,6 +14,36 @@ import { FORBIDDEN } from "./useLazyList"
 export default function BlogTab({ token }: { token: string | undefined }) {
   const [posts, setPosts] = useState<AdminBlogRow[] | null>(null)
   const [error, setError] = useState<string | null>(null)
+
+  const router = useRouter()
+  const fileRef = useRef<HTMLInputElement>(null)
+  const [uploading, setUploading] = useState(false)
+  const [uploadError, setUploadError] = useState<string | null>(null)
+
+  // Una nota ya armada en un archivo .json: entra como borrador y se abre en
+  // el editor para revisarla.
+  async function upload(file: File) {
+    setUploading(true)
+    setUploadError(null)
+    try {
+      let raw: unknown
+      try {
+        raw = JSON.parse(await file.text())
+      } catch {
+        raw = null
+      }
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
+        setUploadError("Ese archivo no es una nota: tiene que ser un .json.")
+        return
+      }
+      const { data } = await api.post<{ id: number }>("/admin/blog/import", raw, { token })
+      router.push(`/admin/blog/${data.id}`)
+    } catch (e) {
+      setUploadError(e instanceof ApiError && e.status < 500 ? e.message : "No se pudo subir la nota. Intentá de nuevo.")
+    } finally {
+      setUploading(false)
+    }
+  }
 
   useEffect(() => {
     if (!token) return
@@ -26,6 +57,8 @@ export default function BlogTab({ token }: { token: string | undefined }) {
       <style>{`
         .admin-blog-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
         .admin-blog-new { padding: 9px 18px; border-radius: 12px; background: var(--primary); color: #fff; font-weight: 600; font-size: 13px; text-decoration: none; }
+        .admin-blog-upload { padding: 9px 18px; border-radius: 12px; background: #fff; color: var(--primary-dark); border: 1px solid #b7dfc8; font-weight: 600; font-size: 13px; font-family: inherit; cursor: pointer; }
+        .admin-blog-upload:disabled { opacity: 0.6; cursor: default; }
         .admin-blog-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
         .admin-blog-row { display: flex; align-items: center; gap: 14px; background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 10px 14px; text-decoration: none; color: inherit; }
         .admin-blog-row:hover { border-color: var(--primary); }
@@ -43,8 +76,22 @@ export default function BlogTab({ token }: { token: string | undefined }) {
         <p style={{ margin: 0, fontSize: 13, color: "var(--muted)" }}>
           Las publicadas están en <a href="/blog" target="_blank" rel="noreferrer">/blog</a>. Los borradores solo se ven acá.
         </p>
-        <Link href="/admin/blog/nueva" className="admin-blog-new">+ Nueva nota</Link>
+        <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+          <input
+            ref={fileRef} type="file" accept=".json,application/json" aria-label="Archivo de la nota" style={{ display: "none" }}
+            onChange={e => {
+              const file = e.target.files?.[0]
+              e.target.value = ""
+              if (file) void upload(file)
+            }}
+          />
+          <button type="button" className="admin-blog-upload" onClick={() => fileRef.current?.click()} disabled={uploading || !token}>
+            {uploading ? "Subiendo…" : "Subir nota (.json)"}
+          </button>
+          <Link href="/admin/blog/nueva" className="admin-blog-new">+ Nueva nota</Link>
+        </div>
       </div>
+      {uploadError && <p role="alert" style={{ color: "#9b1c1c", fontSize: 14 }}>{uploadError}</p>}
       {error && <p role="alert" style={{ color: "#9b1c1c", fontSize: 14 }}>{error}</p>}
       {!error && posts === null && <p style={{ color: "var(--muted)", fontSize: 14 }}>Cargando…</p>}
       {posts?.length === 0 && (

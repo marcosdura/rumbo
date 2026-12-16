@@ -1,0 +1,34 @@
+/* La capa «Áreas protegidas» del mapa (ProtectedAreasLayer.tsx). */
+.areas-toggle-wrap { position: absolute; left: 12px; bottom: 24px; z-index: 900; display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.areas-toggle {
+  padding: 9px 14px; border-radius: 999px; cursor: pointer;
+  background: #fff; color: #1b1b19; border: 1px solid var(--border);
+  font: 600 13px var(--font-dm-sans), sans-serif; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  transition: background 0.18s;
+}
+.areas-toggle:hover { background: #f7f5f0; }
+.areas-toggle.is-on { background: var(--primary-dark); border-color: var(--primary-dark); color: #d8f3dc; }
+.areas-toggle:disabled { cursor: default; opacity: 0.7; }
+.areas-error { margin: 0; padding: 6px 10px; border-radius: 10px; background: #fff; color: var(--danger); font: 500 12px var(--font-dm-sans), sans-serif; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12); }
+
+.area-tree {
+  display: grid; place-items: center; border-radius: 50%;
+  background: #d8f3dc; border: 1.5px solid #2d6a4f; font-size: 13px; line-height: 1;
+}
+
+.area-popup { font-family: var(--font-dm-sans), sans-serif; width: 230px; }
+.area-popup p { margin: 0; }
+.area-popup .area-popup-kind { font-size: 11px; font-weight: 600; color: var(--primary); }
+.area-popup .area-popup-name { margin: 3px 0 2px; font-size: 15px; font-weight: 700; line-height: 1.25; color: #1b1b19; }
+.area-popup .area-popup-meta { font-size: 12px; color: var(--muted); }
+.area-popup .area-popup-text { margin: 8px 0; font-size: 13px; line-height: 1.45; color: #3d3d3a; }
+.area-popup-near { margin: 0 0 10px; font-size: 12px; }
+.area-popup-near p { font-weight: 600; color: #1b1b19; }
+.area-popup-near ul { margin: 3px 0 0; padding: 0; list-style: none; }
+.area-popup-near li { padding: 2px 0; }
+.area-popup-near a { color: var(--primary); font-weight: 500; }
+.area-popup-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.area-popup-actions button { padding: 6px 11px; border-radius: 999px; border: 1px solid #b7dfc8; background: #e8f5ee; color: var(--primary-dark); font: 600 12px var(--font-dm-sans), sans-serif; cursor: pointer; }
+.area-popup-actions a { font-size: 12px; font-weight: 600; color: var(--primary); text-decoration: none; }
+.area-popup-near small, .area-popup-note { color: var(--muted); font-size: 11px; }
+.area-popup-note { display: block; margin-top: 8px; }
